@@ -1,10 +1,13 @@
 (function () {
   "use strict";
+  if (window.HELIONYX_QUICK_SEARCH) return;
+  window.HELIONYX_QUICK_SEARCH = true;
 
   var catalogIndex = null;
   var catalogPromise = null;
 
   function normalize(value) {
+    if (window.HELIONYX_SEARCH) return window.HELIONYX_SEARCH.normalize(value);
     return String(value || "")
       .toLocaleLowerCase("ru-RU")
       .replace(/ё/g, "е")
@@ -13,6 +16,7 @@
   }
 
   function matchesTokens(haystack, query) {
+    if (window.HELIONYX_SEARCH) return window.HELIONYX_SEARCH.matches(haystack, query);
     var tokens = normalize(query).split(/\s+/).filter(Boolean);
     var text = normalize(haystack);
     return tokens.length > 0 && tokens.every(function (token) {
@@ -89,8 +93,8 @@
         return catalogIndex;
       })
       .catch(function () {
-        catalogIndex = [];
-        return catalogIndex;
+        catalogPromise = null;
+        return null;
       });
 
     return catalogPromise;
@@ -130,10 +134,12 @@
     }
 
     function draw(query, items) {
-      var found = items
+      var allFound = items
         .filter(function (item) { return matchesTokens(item.search + " " + item.title, query); })
-        .sort(function (a, b) { return rank(b, query) - rank(a, query); })
-        .slice(0, 6);
+        .sort(function (a, b) { return rank(b, query) - rank(a, query); });
+      var found = allFound.slice(0, 6);
+      window.HELIONYX_ANALYTICS?.goal("battery_search", { count: allFound.length });
+      window.HELIONYX_ANALYTICS?.goal(allFound.length ? "search_success" : "search_empty", { count: allFound.length });
 
       if (!found.length) {
         results.innerHTML = '<div class="quick-search-empty">По этому запросу ничего не найдено. <a href="/catalog/?q=' + encodeURIComponent(query) + '">Посмотреть весь каталог</a></div>';
@@ -142,7 +148,7 @@
         return;
       }
 
-      results.innerHTML = '<div class="quick-search-results__head"><span>Подходящие аккумуляторы</span><span>Найдено: ' + found.length + '</span></div>' + found.map(function (item) {
+      results.innerHTML = '<div class="quick-search-results__head"><span>Подходящие аккумуляторы</span><span>Найдено: ' + allFound.length + '</span></div>' + found.map(function (item) {
         return '<a class="quick-search-result" role="option" href="' + escapeHtml(item.href) + '">' +
           '<img src="' + escapeHtml(item.image) + '" alt="" loading="lazy">' +
           '<span class="quick-search-result__copy"><strong>' + escapeHtml(item.title) + '</strong><span>' + escapeHtml(item.spec) + '</span></span>' +
@@ -166,12 +172,19 @@
       input.setAttribute("aria-expanded", "true");
       loadCatalogIndex().then(function (items) {
         if (currentRequest !== requestNumber) return;
+        if (!items) {
+          results.innerHTML = '<div class="quick-search-empty">Не удалось загрузить каталог. Проверьте соединение и повторите поиск или <a href="/catalog/">откройте каталог</a>.</div>';
+          return;
+        }
         draw(query, items);
       });
     }
 
+    var searchTimer;
     input.addEventListener("input", function () {
-      window.setTimeout(search, 0);
+      ++requestNumber;
+      window.clearTimeout(searchTimer);
+      searchTimer = window.setTimeout(search, 150);
     });
 
     input.addEventListener("keydown", function (event) {
@@ -194,6 +207,7 @@
     if (!input) return;
 
     function apply() {
+      if (document.querySelector('[data-advanced-catalog-filters]')) return;
       var query = input.value.trim();
       var activeFilter = document.querySelector("[data-filter].is-active");
       var filter = activeFilter ? activeFilter.dataset.filter : "all";

@@ -18,6 +18,18 @@ class PaymentStateTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.previous_db_path = app.DB_PATH
         app.DB_PATH = os.path.join(self.tmp.name, "orders.sqlite3")
+        # sqlite3's context manager commits/rolls back but does not close.
+        # Track fixture connections so Windows can remove the temporary DB.
+        self.connections = []
+        original_connect = app.db_connect
+
+        def tracked_connect():
+            connection = original_connect()
+            self.connections.append(connection)
+            return connection
+
+        self.connection_patch = patch.object(app, "db_connect", side_effect=tracked_connect)
+        self.connection_patch.start()
         with app.db_connect() as db:
             db.execute(
                 """INSERT INTO orders
@@ -31,6 +43,9 @@ class PaymentStateTests(unittest.TestCase):
             db.commit()
 
     def tearDown(self):
+        self.connection_patch.stop()
+        for connection in self.connections:
+            connection.close()
         app.DB_PATH = self.previous_db_path
         self.tmp.cleanup()
 

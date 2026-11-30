@@ -1,3 +1,28 @@
+// Shared by the homepage suggestions and both catalog filters.
+window.HELIONYX_SEARCH = (function () {
+  function normalize(value) {
+    return String(value || "").toLowerCase().replace(/ё/g, "е")
+      .replace(/сяоми|ксиаоми|ксяоми/g, "xiaomi")
+      .replace(/дайсон|дисон/g, "dyson")
+      .replace(/дрими|дрим|дреаме/g, "dreame")
+      .replace(/роборокк|роборок/g, "roborock")
+      .replace(/самсунг|самсун/g, "samsung")
+      .replace(/джет/g, "jet")
+      .replace(/лайт/g, "lite")
+      .replace(/[^a-zа-я0-9]+/gi, "").trim();
+  }
+  function matches(text, query) {
+    var haystack = normalize(text);
+    var tokens = String(query || "").trim().split(/\s+/).filter(Boolean);
+    return tokens.every(function (rawToken) {
+      var token = normalize(rawToken);
+      if (/^[0-9]+$/.test(rawToken)) return new RegExp("(^|[^0-9])" + token + "([^0-9]|$)").test(String(text));
+      return haystack.includes(token);
+    });
+  }
+  return { normalize: normalize, matches: matches };
+})();
+
 (function () {
   if (!document.querySelector('link[rel~="icon"]')) {
     const favicon = document.createElement("link");
@@ -29,10 +54,7 @@
     new Intl.NumberFormat("ru-RU").format(value) + " ₽";
 
   const assetPrefix = () => {
-    const path = window.location.pathname;
-    if (path.includes("/products/")) return "../../";
-    if (path.includes("/catalog/") || path.includes("/contacts/") || path.includes("/privacy/")) return "../";
-    return "";
+    return "/";
   };
 
   function saveCart() {
@@ -426,6 +448,7 @@
       const slug = add.dataset.product;
       cart[slug] = (cart[slug] || 0) + 1;
       saveCart();
+      window.HELIONYX_ANALYTICS?.ecommerce("add", slug, 1);
       openCart();
       return;
     }
@@ -436,15 +459,20 @@
     const quantity = event.target.closest("[data-qty]");
     if (quantity) {
       const slug = quantity.dataset.qty;
+      const previous = cart[slug] || 0;
       cart[slug] = Math.max(0, (cart[slug] || 0) + Number(quantity.dataset.delta));
+      const difference = cart[slug] - previous;
       if (!cart[slug]) delete cart[slug];
       saveCart();
+      if (difference) window.HELIONYX_ANALYTICS?.ecommerce(difference > 0 ? "add" : "remove", slug, Math.abs(difference));
     }
 
     const remove = event.target.closest("[data-remove]");
     if (remove) {
+      const removedQuantity = cart[remove.dataset.remove] || 0;
       delete cart[remove.dataset.remove];
       saveCart();
+      if (removedQuantity) window.HELIONYX_ANALYTICS?.ecommerce("remove", remove.dataset.remove, removedQuantity);
     }
 
     const loadPvz = event.target.closest("[data-load-pvz]");
@@ -473,11 +501,13 @@
   });
 
   function applyFilters() {
+    if (!location.pathname.startsWith("/catalog/")) return;
+    if (document.querySelector("[data-advanced-catalog-filters]")) return;
     const query = (document.querySelector("[data-product-search]")?.value || "").trim().toLowerCase();
     const filter = document.querySelector("[data-filter].is-active")?.dataset.filter || "all";
     let visible = 0;
     document.querySelectorAll(".product-card").forEach((card) => {
-      const matchesQuery = !query || card.dataset.search.includes(query);
+      const matchesQuery = !query || window.HELIONYX_SEARCH.matches((card.dataset.search || "") + " " + card.textContent, query);
       const matchesFilter = filter === "all" || card.dataset.category === filter;
       const show = matchesQuery && matchesFilter;
       card.hidden = !show;
@@ -501,6 +531,7 @@
   document.addEventListener("change", (event) => {
     const deliveryMethod = event.target.closest("[data-delivery-method]");
     if (deliveryMethod) {
+      window.HELIONYX_ANALYTICS?.goal("shipping_selected", { method: deliveryMethod.value });
       syncDeliveryFields(deliveryMethod);
       const form = deliveryMethod.closest("[data-checkout-form]");
       if (form) {
@@ -581,6 +612,7 @@
       const result = await readApiJson(response);
       if (!response.ok) throw new Error(result.error || "Не удалось создать заказ.");
       if (!result.confirmation_url) throw new Error("ЮKassa не вернула ссылку на оплату.");
+      window.HELIONYX_ANALYTICS?.goal("payment_redirect");
       window.location.assign(result.confirmation_url);
     } catch (error) {
       if (status) status.textContent = error.message || "Не удалось перейти к оплате.";

@@ -1,0 +1,32 @@
+name: Public SEO and search checks
+on:
+  pull_request:
+    paths:
+      - '**/*.html'
+      - 'assets/*.js'
+      - 'tools/audit-public-seo.py'
+      - 'tests/test_search_normalize.cjs'
+      - 'tests/test_public_seo.py'
+      - 'tests/test_analytics*'
+      - 'deploy/add-yandex-metrika.py'
+      - 'deploy/add-google-analytics.py'
+      - '.github/workflows/public-seo-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 -m unittest discover -s tests -p 'test_public_seo.py' -v
+      - run: node tests/test_search_normalize.cjs
+      - run: node tests/test_analytics.cjs
+      - run: python3 -m unittest discover -s tests -p 'test_analytics_install.py' -v
+      - run: python3 tools/audit-public-seo.py
