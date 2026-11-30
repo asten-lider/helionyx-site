@@ -1,0 +1,126 @@
+"""One-release safety helper. Never prints records, environment values or secrets."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import sqlite3
+import subprocess
+import sys
+import tarfile
+import urllib.request
+
+SITE = Path('/var/www/helionyx')
+BACKUP = Path('/var/tmp/helionyx-pr20-release-20261130')
+STATE = BACKUP / 'state.json'
+ARCHIVE = BACKUP / 'site-before.tar.gz'
+DB = Path('/var/lib/helionyx/orders.sqlite3')
+PROTECTED = ['/opt/helionyx-api/app.py', '/etc/helionyx-api.env',
+             '/etc/systemd/system/helionyx-api.service', '/etc/nginx/snippets/helionyx-api.conf']
+
+
+def digest(path):
+    h = hashlib.sha256()
+    with Path(path).open('rb') as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b''):
+            h.update(block)
+    return h.hexdigest()
+
+
+def status():
+    with urllib.request.urlopen('http://127.0.0.1:8787/api/health', timeout=10) as response:
+        if response.status != 200:
+            raise RuntimeError('API health check failed')
+    connection = sqlite3.connect('file:' + str(DB) + '?mode=ro', uri=True)
+    try:
+        count = connection.execute('select count(*) from orders').fetchone()[0]
+        integrity = connection.execute('PRAGMA quick_check').fetchone()[0]
+        if integrity != 'ok':
+            raise RuntimeError('Database quick_check failed')
+    finally:
+        connection.close()
+    return {'protected': {p: digest(p) for p in PROTECTED},
+            'db_inode': DB.stat().st_ino, 'orders': count,
+            'api_pid': subprocess.check_output(['systemctl', 'show', 'helionyx-api.service', '-p', 'MainPID', '--value'], text=True).strip(),
+            'nginx_pid': subprocess.check_output(['systemctl', 'show', 'nginx', '-p', 'MainPID', '--value'], text=True).strip()}
+
+
+def check_paths():
+    if SITE.resolve() != SITE or not (SITE / 'index.html').is_file():
+        raise RuntimeError('Unexpected site directory')
+    if BACKUP.resolve() != BACKUP or BACKUP.is_symlink():
+        raise RuntimeError('Unexpected backup directory')
+
+
+def snapshot():
+    check_paths()
+    if STATE.exists() or ARCHIVE.exists():
+        raise RuntimeError('Refusing to overwrite the pre-release snapshot')
+    baseline = status()
+    with tarfile.open(ARCHIVE, 'w:gz') as archive:
+        for parent, dirs, files in os.walk(SITE, followlinks=False):
+            dirs[:] = [d for d in dirs if d not in {'.git', '__pycache__'}]
+            for name in files:
+                path = Path(parent) / name
+                if path.is_symlink():
+                    raise RuntimeError('Snapshot requires review of a symlink')
+                if name.startswith('.env') or path.suffix in {'.sqlite', '.sqlite3', '.db', '.pyc'}:
+                    continue
+                archive.add(path, arcname=path.relative_to(SITE).as_posix(), recursive=False)
+    baseline['archive_sha256'] = digest(ARCHIVE)
+    STATE.write_text(json.dumps(baseline), encoding='utf-8')
+    os.chmod(STATE, 0o600)
+    os.chmod(ARCHIVE, 0o600)
+    print('PRE-RELEASE SNAPSHOT VERIFIED: ' + str(ARCHIVE))
+    print('API healthy; order database readable and quick_check OK; protected fingerprints recorded privately')
+
+
+def verify():
+    check_paths()
+    baseline = json.loads(STATE.read_text(encoding='utf-8'))
+    if digest(ARCHIVE) != baseline['archive_sha256']:
+        raise RuntimeError('Backup checksum mismatch')
+    current = status()
+    checks = {'protected_files_unchanged': current['protected'] == baseline['protected'],
+              'database_file_identity_unchanged': current['db_inode'] == baseline['db_inode'],
+              'order_count_not_decreased': current['orders'] >= baseline['orders'],
+              'api_not_restarted': current['api_pid'] == baseline['api_pid'],
+              'nginx_not_restarted': current['nginx_pid'] == baseline['nginx_pid']}
+    print(json.dumps(checks))
+    if not all(checks.values()):
+        raise RuntimeError('Protected infrastructure verification failed')
+
+
+def rollback():
+    check_paths()
+    baseline = json.loads(STATE.read_text(encoding='utf-8'))
+    if digest(ARCHIVE) != baseline['archive_sha256']:
+        raise RuntimeError('Backup checksum mismatch')
+    # Restore static files only; keep all orders and the current API untouched.
+    with tarfile.open(ARCHIVE, 'r:gz') as archive:
+        members = archive.getmembers()
+        for member in members:
+            target = SITE / member.name
+            if not member.isfile() or not target.resolve().is_relative_to(SITE):
+                raise RuntimeError('Unsafe archive entry')
+        for member in members:
+            target = SITE / member.name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            temporary = target.with_name(target.name + '.pr20-restore')
+            with archive.extractfile(member) as source, temporary.open('wb') as out:
+                while True:
+                    block = source.read(1024 * 1024)
+                    if not block:
+                        break
+                    out.write(block)
+            os.chmod(temporary, member.mode & 0o777)
+            os.replace(temporary, target)
+    print('STATIC SITE RESTORED; orders and API not modified')
+    verify()
+
+
+if __name__ == '__main__':
+    os.umask(0o077)
+    if BACKUP.exists() and (BACKUP.is_symlink() or BACKUP.stat().st_uid != os.geteuid()):
+        raise RuntimeError('Unexpected backup owner')
+    BACKUP.mkdir(mode=0o700, exist_ok=True)
+    {'snapshot': snapshot, 'verify': verify, 'rollback': rollback}[sys.argv[1]]()
