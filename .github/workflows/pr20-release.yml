@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      RELEASE_PHASE: snapshot
-      RELEASE_SHA: e0e6cf2d25cbc149f159a94f108fc6a28ee535c3
+      RELEASE_PHASE: deploy
+      RELEASE_SHA: 14330efb846008faf6b73ccbcc6cf8c11470b74b
     steps:
       - uses: actions/checkout@v4
       - name: Prepare standard SSH access
@@ -32,7 +32,7 @@ jobs:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
         run: |
-          ssh "$VPS_USER@$VPS_HOST" "python3 - ${{ env.RELEASE_PHASE == 'snapshot' && 'snapshot' || 'verify' }}" < deploy/pr20-release-safety.py
+          ssh "$VPS_USER@$VPS_HOST" "python3 - ${{ env.RELEASE_PHASE == 'snapshot' && 'snapshot' || env.RELEASE_PHASE == 'rollback' && 'rollback' || 'verify' }}" < deploy/pr20-release-safety.py
       - name: Dispatch and monitor standard static deploy
         id: standard
         if: env.RELEASE_PHASE == 'deploy'
