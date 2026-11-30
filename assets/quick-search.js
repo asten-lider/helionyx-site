@@ -1,5 +1,7 @@
 (function () {
   "use strict";
+  if (window.HELIONYX_QUICK_SEARCH) return;
+  window.HELIONYX_QUICK_SEARCH = true;
 
   var catalogIndex = null;
   var catalogPromise = null;
@@ -132,10 +134,12 @@
     }
 
     function draw(query, items) {
-      var found = items
+      var allFound = items
         .filter(function (item) { return matchesTokens(item.search + " " + item.title, query); })
-        .sort(function (a, b) { return rank(b, query) - rank(a, query); })
-        .slice(0, 6);
+        .sort(function (a, b) { return rank(b, query) - rank(a, query); });
+      var found = allFound.slice(0, 6);
+      window.HELIONYX_ANALYTICS?.goal("battery_search", { count: allFound.length });
+      window.HELIONYX_ANALYTICS?.goal(allFound.length ? "search_success" : "search_empty", { count: allFound.length });
 
       if (!found.length) {
         results.innerHTML = '<div class="quick-search-empty">По этому запросу ничего не найдено. <a href="/catalog/?q=' + encodeURIComponent(query) + '">Посмотреть весь каталог</a></div>';
@@ -144,7 +148,7 @@
         return;
       }
 
-      results.innerHTML = '<div class="quick-search-results__head"><span>Подходящие аккумуляторы</span><span>Найдено: ' + found.length + '</span></div>' + found.map(function (item) {
+      results.innerHTML = '<div class="quick-search-results__head"><span>Подходящие аккумуляторы</span><span>Найдено: ' + allFound.length + '</span></div>' + found.map(function (item) {
         return '<a class="quick-search-result" role="option" href="' + escapeHtml(item.href) + '">' +
           '<img src="' + escapeHtml(item.image) + '" alt="" loading="lazy">' +
           '<span class="quick-search-result__copy"><strong>' + escapeHtml(item.title) + '</strong><span>' + escapeHtml(item.spec) + '</span></span>' +

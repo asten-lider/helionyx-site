@@ -13,8 +13,4 @@ class PublicSeoTests(unittest.TestCase):
         report = audit_module.audit()
         self.assertEqual(report['products'], 19)
         self.assertEqual(report['duplicate_titles'], [])
-        # Legal-page metadata and payment-result copy await separate approval.
-        known = {('privacy/index.html', 'canonical_missing'),
-                 ('payment-result/index.html', 'description_missing')}
-        unexpected = [i for i in report['issues'] if (i[0].replace('\\', '/'), i[1]) not in known]
-        self.assertEqual(unexpected, [])
+        self.assertEqual(report['issues'], [])

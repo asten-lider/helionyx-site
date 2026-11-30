@@ -7,6 +7,9 @@ on:
       - 'tools/audit-public-seo.py'
       - 'tests/test_search_normalize.cjs'
       - 'tests/test_public_seo.py'
+      - 'tests/test_analytics*'
+      - 'deploy/add-yandex-metrika.py'
+      - 'deploy/add-google-analytics.py'
       - '.github/workflows/public-seo-checks.yml'
   workflow_dispatch:
 permissions:
@@ -24,4 +27,6 @@ jobs:
           node-version: '22'
       - run: python3 -m unittest discover -s tests -p 'test_public_seo.py' -v
       - run: node tests/test_search_normalize.cjs
+      - run: node tests/test_analytics.cjs
+      - run: python3 -m unittest discover -s tests -p 'test_analytics_install.py' -v
       - run: python3 tools/audit-public-seo.py

@@ -188,7 +188,17 @@
     document.querySelectorAll("[data-filter]").forEach((button) => button.classList.toggle("is-active", button.dataset.filter === "all"));
     applyAdvancedFilters();
   });
-  document.querySelector("[data-product-search]")?.addEventListener("input", applyAdvancedFilters);
+  let analyticsSearchTimer;
+  document.querySelector("[data-product-search]")?.addEventListener("input", () => {
+    applyAdvancedFilters();
+    clearTimeout(analyticsSearchTimer);
+    analyticsSearchTimer = setTimeout(() => {
+      if (!(document.querySelector("[data-product-search]")?.value || "").trim()) return;
+      const count = cards.filter(card => !card.hidden).length;
+      window.HELIONYX_ANALYTICS?.goal("battery_search", { count });
+      window.HELIONYX_ANALYTICS?.goal(count ? "search_success" : "search_empty", { count });
+    }, 400);
+  });
   document.querySelectorAll("[data-filter]").forEach((button) => button.addEventListener("click", () => setTimeout(applyAdvancedFilters, 0)));
 
   applyAdvancedFilters();
