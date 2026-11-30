@@ -4,6 +4,11 @@ on:
     paths:
       - '**/*.html'
       - 'assets/*.js'
+      - 'assets/*.css'
+      - 'sitemap.xml'
+      - 'tools/build-compatibility-page.py'
+      - 'deploy/helionyx-batteries-*.json'
+      - 'tests/test_seo_stage2.py'
       - 'tools/audit-public-seo.py'
       - 'tests/test_search_normalize.cjs'
       - 'tests/test_public_seo.py'
@@ -26,6 +31,7 @@ jobs:
         with:
           node-version: '22'
       - run: python3 -m unittest discover -s tests -p 'test_public_seo.py' -v
+      - run: python3 -m unittest discover -s tests -p 'test_seo_stage2.py' -v
       - run: node tests/test_search_normalize.cjs
       - run: node tests/test_analytics.cjs
       - run: python3 -m unittest discover -s tests -p 'test_analytics_install.py' -v

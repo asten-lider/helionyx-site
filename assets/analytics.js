@@ -10,7 +10,7 @@
   } catch (_) {}
   function safePath() {
     const p = location.pathname;
-    return /^\/(?:index\.html)?$/.test(p) ? "/" : /^\/(?:catalog|products|articles|akkumulyatory|contacts|privacy|returns|documents|checkout|payment-result)(?:\/[a-z0-9-]+)*\/$/.test(p) ? p : "/";
+    return /^\/(?:index\.html)?$/.test(p) ? "/" : /^\/(?:catalog|products|articles|akkumulyatory|contacts|privacy|returns|documents|checkout|payment-result|about|compatibility)(?:\/[a-z0-9-]+)*\/$/.test(p) ? p : "/";
   }
   function product(slug, quantity) {
     const p = (window.HELIONYX_PRODUCTS || []).find(p => p.slug === slug);

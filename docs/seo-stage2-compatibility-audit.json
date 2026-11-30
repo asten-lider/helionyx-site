@@ -1,0 +1,51 @@
+{
+  "vacuum_products": 17,
+  "lifepo4_products": 2,
+  "model_claims": 164,
+  "unique_device_codes": 158,
+  "unique_part_numbers": 29,
+  "shared_part_numbers": {
+    "p1904-4s1p-mm": [
+      "xiaomi-1c-6400",
+      "xiaomi-1c-5200"
+    ],
+    "p1904-4s2p-mm": [
+      "xiaomi-1c-6400",
+      "xiaomi-1c-5200"
+    ],
+    "p2008-4s2p-mmbk": [
+      "dreame-6400",
+      "dreame-5200"
+    ],
+    "p2150-4s2p-mmbk": [
+      "dreame-6400",
+      "dreame-5200"
+    ],
+    "p2150-4s2p-xwdls": [
+      "dreame-6400",
+      "dreame-5200"
+    ],
+    "p2150-4s2p-mmev": [
+      "dreame-6400",
+      "dreame-5200"
+    ],
+    "vca-sbt90e": [
+      "samsung-jet70",
+      "samsung-jet90"
+    ],
+    "vca-sbta60": [
+      "samsung-jet60",
+      "samsung-jet90"
+    ],
+    "968670-02": [
+      "dyson-v7",
+      "dyson-v11"
+    ]
+  },
+  "voltage_conflicts": {
+    "968670-02": [
+      "dyson-v7",
+      "dyson-v11"
+    ]
+  }
+}
