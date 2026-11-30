@@ -10,7 +10,7 @@ import tarfile
 import urllib.request
 
 SITE = Path('/var/www/helionyx')
-BACKUP = Path('/var/tmp/helionyx-pr20-release-20261130')
+BACKUP = Path('/var/tmp/helionyx-pr20-root-release-20261130')
 STATE = BACKUP / 'state.json'
 ARCHIVE = BACKUP / 'site-before.tar.gz'
 DB = Path('/var/lib/helionyx/orders.sqlite3')

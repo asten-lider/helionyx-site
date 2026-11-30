@@ -32,7 +32,7 @@ jobs:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
         run: |
-          ssh "$VPS_USER@$VPS_HOST" "python3 - ${{ env.RELEASE_PHASE == 'snapshot' && 'snapshot' || 'verify' }}" < deploy/pr20-release-safety.py
+          ssh "$VPS_USER@$VPS_HOST" "sudo -n python3 - ${{ env.RELEASE_PHASE == 'snapshot' && 'snapshot' || 'verify' }}" < deploy/pr20-release-safety.py
       - name: Dispatch and monitor standard static deploy
         id: standard
         if: env.RELEASE_PHASE == 'deploy'
@@ -60,10 +60,10 @@ jobs:
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: ssh "$VPS_USER@$VPS_HOST" "python3 - verify" < deploy/pr20-release-safety.py
+        run: ssh "$VPS_USER@$VPS_HOST" "sudo -n python3 - verify" < deploy/pr20-release-safety.py
       - name: Restore static snapshot on deployment failure
         if: failure() && env.RELEASE_PHASE == 'deploy' && steps.standard.outcome != 'skipped'
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
-        run: ssh "$VPS_USER@$VPS_HOST" "python3 - rollback" < deploy/pr20-release-safety.py
+        run: ssh "$VPS_USER@$VPS_HOST" "sudo -n python3 - rollback" < deploy/pr20-release-safety.py
