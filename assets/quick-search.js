@@ -5,6 +5,7 @@
   var catalogPromise = null;
 
   function normalize(value) {
+    if (window.HELIONYX_SEARCH) return window.HELIONYX_SEARCH.normalize(value);
     return String(value || "")
       .toLocaleLowerCase("ru-RU")
       .replace(/ё/g, "е")
@@ -13,6 +14,7 @@
   }
 
   function matchesTokens(haystack, query) {
+    if (window.HELIONYX_SEARCH) return window.HELIONYX_SEARCH.matches(haystack, query);
     var tokens = normalize(query).split(/\s+/).filter(Boolean);
     var text = normalize(haystack);
     return tokens.length > 0 && tokens.every(function (token) {
@@ -89,8 +91,8 @@
         return catalogIndex;
       })
       .catch(function () {
-        catalogIndex = [];
-        return catalogIndex;
+        catalogPromise = null;
+        return null;
       });
 
     return catalogPromise;
@@ -166,12 +168,19 @@
       input.setAttribute("aria-expanded", "true");
       loadCatalogIndex().then(function (items) {
         if (currentRequest !== requestNumber) return;
+        if (!items) {
+          results.innerHTML = '<div class="quick-search-empty">Не удалось загрузить каталог. Проверьте соединение и повторите поиск или <a href="/catalog/">откройте каталог</a>.</div>';
+          return;
+        }
         draw(query, items);
       });
     }
 
+    var searchTimer;
     input.addEventListener("input", function () {
-      window.setTimeout(search, 0);
+      ++requestNumber;
+      window.clearTimeout(searchTimer);
+      searchTimer = window.setTimeout(search, 150);
     });
 
     input.addEventListener("keydown", function (event) {
@@ -194,6 +203,7 @@
     if (!input) return;
 
     function apply() {
+      if (document.querySelector('[data-advanced-catalog-filters]')) return;
       var query = input.value.trim();
       var activeFilter = document.querySelector("[data-filter].is-active");
       var filter = activeFilter ? activeFilter.dataset.filter : "all";

@@ -143,7 +143,7 @@
     cards.forEach((card) => {
       const capacity = Number(card.dataset.capacity || 0);
       const show =
-        (!query || (card.dataset.search || "").includes(query)) &&
+        (!query || window.HELIONYX_SEARCH.matches((card.dataset.search || "") + " " + card.textContent, query)) &&
         (category === "all" || card.dataset.category === category) &&
         (brand === "all" || card.dataset.brand === brand) &&
         (voltage === "all" || card.dataset.voltage === voltage) &&

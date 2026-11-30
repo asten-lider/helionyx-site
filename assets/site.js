@@ -1,3 +1,24 @@
+// Shared by the homepage suggestions and both catalog filters.
+window.HELIONYX_SEARCH = (function () {
+  function normalize(value) {
+    return String(value || "").toLowerCase().replace(/ё/g, "е")
+      .replace(/сяоми|ксиаоми|ксяоми/g, "xiaomi")
+      .replace(/дайсон|дисон/g, "dyson")
+      .replace(/дрими|дрим|дреаме/g, "dreame")
+      .replace(/роборокк|роборок/g, "roborock")
+      .replace(/самсунг|самсун/g, "samsung")
+      .replace(/джет/g, "jet")
+      .replace(/лайт/g, "lite")
+      .replace(/[^a-zа-я0-9]+/gi, "").trim();
+  }
+  function matches(text, query) {
+    var haystack = normalize(text);
+    var tokens = String(query || "").trim().split(/\s+/).map(normalize).filter(Boolean);
+    return tokens.every(function (token) { return haystack.includes(token); });
+  }
+  return { normalize: normalize, matches: matches };
+})();
+
 (function () {
   if (!document.querySelector('link[rel~="icon"]')) {
     const favicon = document.createElement("link");
@@ -477,7 +498,7 @@
     const filter = document.querySelector("[data-filter].is-active")?.dataset.filter || "all";
     let visible = 0;
     document.querySelectorAll(".product-card").forEach((card) => {
-      const matchesQuery = !query || card.dataset.search.includes(query);
+      const matchesQuery = !query || window.HELIONYX_SEARCH.matches((card.dataset.search || "") + " " + card.textContent, query);
       const matchesFilter = filter === "all" || card.dataset.category === filter;
       const show = matchesQuery && matchesFilter;
       card.hidden = !show;
