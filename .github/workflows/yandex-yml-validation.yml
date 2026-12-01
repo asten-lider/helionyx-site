@@ -4,6 +4,8 @@ on:
     paths:
       - 'products/**'
       - 'tools/build-yandex-yml.py'
+      - 'tools/audit-commercial-readiness.py'
+      - 'tests/test_commercial_stage4.py'
       - '.github/workflows/yandex-yml-validation.yml'
       - 'data/yandex-verified-*.csv'
       - 'data/yandex-17-draft-*.csv'
@@ -15,89 +17,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build and validate YML
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate synthetic inventory exports and rejection cases
+        run: python3 -m unittest discover -s tests -p 'test_commercial_stage4.py' -v
+      - name: Audit catalog and historical inventory without publishing a feed
         run: |
+          python3 tools/audit-commercial-readiness.py > /tmp/helionyx-commercial-audit.json
           python3 - <<'PY'
-          import csv, importlib.util
+          import json
           from pathlib import Path
-          spec=importlib.util.spec_from_file_location("yml_builder","tools/build-yandex-yml.py")
-          mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
-          with open('/tmp/verified-test-inventory.csv','w',newline='') as out:
-              writer=csv.writer(out);writer.writerow(['sku','price_rub','stock'])
-              for page in sorted(Path('products').glob('*/index.html')):
-                  product=mod.product_data(page)
-                  offer=product.get('offers') or {}
-                  if offer.get('price'):
-                      writer.writerow([product['sku'],int(offer['price']),'in_stock'])
+          report=json.loads(Path('/tmp/helionyx-commercial-audit.json').read_text())
+          assert len(report['products']) == 19
+          assert all(not p['physical_stock_verified_today'] for p in report['products'])
+          assert all(not f['current_owner_verification'] for f in report['inventory_files'])
+          print('Historical snapshots audited; no current owner verification asserted.')
+          print('No production feed was generated, submitted or replaced.')
           PY
-          python3 tools/build-yandex-yml.py --output /tmp/helionyx-yandex.yml --inventory /tmp/verified-test-inventory.csv
-          python3 - <<'PY'
-          import xml.etree.ElementTree as ET
-          root=ET.parse('/tmp/helionyx-yandex.yml').getroot()
-          assert root.tag=='yml_catalog'
-          offers=root.findall('./shop/offers/offer')
-          assert len(offers)==17, len(offers)
-          assert len({o.attrib['id'] for o in offers})==17
-          assert all(o.findtext('url').startswith('https://helionyx.pro/products/') for o in offers)
-          assert all(o.findtext('currencyId')=='RUB' for o in offers)
-          assert all(float(o.findtext('price'))>0 for o in offers)
-          assert all(o.find('picture') is not None for o in offers)
-          print('YANDEX YML VALIDATION: PASS (CI sample values only, NOT verified inventory)')
-          PY
-
-      - name: Validate 14 confirmed local-stock offers without publishing
-        run: |
-          python3 tools/build-yandex-yml.py --inventory data/yandex-verified-2026-10-28.csv --output /tmp/helionyx-yandex-local-preview.yml
-          python3 - <<'PY'
-          import csv
-          import xml.etree.ElementTree as ET
-          with open('data/yandex-verified-2026-10-28.csv') as f:
-              expected={r['sku']:r['price_rub'] for r in csv.DictReader(f)}
-          offers=ET.parse('/tmp/helionyx-yandex-local-preview.yml').getroot().findall('./shop/offers/offer')
-          actual={o.attrib['id']:o.findtext('price') for o in offers}
-          assert len(offers)==14 and len(actual)==14 and actual==expected, (actual,expected)
-          assert all(o.attrib['available']=='true' for o in offers)
-          print('LOCAL STOCK PREVIEW PASS: 14 confirmed items, 3 unknown excluded')
-          print('NOT PUBLISHED: site and checkout price verification still required')
-          PY
-      - name: Verify all YML prices against product page JSON-LD
-        run: |
-          python3 - <<'PY'
-          import csv, importlib.util
-          from pathlib import Path
-          spec=importlib.util.spec_from_file_location('feed','tools/build-yandex-yml.py')
-          module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-          pages={}
-          for path in Path('products').glob('*/index.html'):
-              product=module.product_data(path)
-              offer=product.get('offers') or {}
-              if offer.get('price'):
-                  pages[str(product['sku'])]=int(offer['price'])
-          with open('data/yandex-verified-2026-10-28.csv',encoding='utf-8') as src:
-              rows=list(csv.DictReader(src))
-          for row in rows:
-              assert row['sku'] in pages, row['sku']
-              assert int(row['price_rub'])==pages[row['sku']], (row['sku'],row['price_rub'],pages[row['sku']])
-          print(f'PAGE PRICE PARITY PASS: {len(rows)} verified product prices')
-          PY
-      - name: Save unpublished YML preview artifact
+      - name: Save readiness evidence rather than an unverified stock feed
         uses: actions/upload-artifact@v4
         with:
-          name: helionyx-yandex-local-14-preview
-          path: /tmp/helionyx-yandex-local-preview.yml
+          name: helionyx-commercial-readiness-audit
+          path: /tmp/helionyx-commercial-audit.json
           retention-days: 14
-
-
-      - name: Validate owner-confirmed 17-SKU full draft
-        run: |
-          python3 tools/build-yandex-yml.py --inventory data/yandex-17-draft-2026-10-29.csv --output /tmp/helionyx-yandex-17.yml
-          python3 - <<'PY'
-          import csv, xml.etree.ElementTree as ET
-          with open('data/yandex-17-draft-2026-10-29.csv',encoding='utf-8') as f:
-              expected={r['sku']:r['price_rub'] for r in csv.DictReader(f)}
-          offers=ET.parse('/tmp/helionyx-yandex-17.yml').findall('./shop/offers/offer')
-          actual={o.attrib['id']:o.findtext('price') for o in offers}
-          assert len(offers)==17 and actual==expected
-          assert all(o.attrib['available']=='true' for o in offers)
-          print('PASS: 17 available offers, matching approved prices')
-          PY
