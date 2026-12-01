@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Калькулятор солнечной зарядки LiFePO4 | HELIONYX</title><meta name="description" content="Ориентировочное время солнечной зарядки по мощности панелей, ёмкости, уровню заряда, эффективности и солнечным часам.">
+<link rel="canonical" href="https://helionyx.pro/tools/solar/"><meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/knowledge.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Калькулятор солнечной зарядки LiFePO4", "url": "https://helionyx.pro/tools/solar/", "inLanguage": "ru-RU"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "HELIONYX", "item": "https://helionyx.pro/"}, {"@type": "ListItem", "position": 2, "name": "Калькуляторы", "item": "https://helionyx.pro/tools/"}, {"@type": "ListItem", "position": 3, "name": "Калькулятор солнечной зарядки LiFePO4", "item": "https://helionyx.pro/tools/solar/"}]}</script>
+  <script defer src="/assets/consent.js" data-helionyx-consent></script>
+<link rel="stylesheet" href="/assets/calculators.css"></head><body class="knowledge-page"><header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/">
+          <img src="/assets/brand/helionyx-wordmark.png" alt="HELIONYX">
+        </a>
+        <nav class="main-nav" aria-label="Главное меню">
+          <a href="/catalog/">Каталог</a>
+          <a href="/#selection">Подбор аккумулятора</a>
+          <a href="/articles/">Полезные статьи</a>
+          <a href="/contacts/">Контакты</a>
+        <a href="/tools/">Калькуляторы</a></nav>
+        <div class="header-actions">
+          <a class="header-phone" href="tel:+79081445933">+7 908 144-59-33</a>
+          <button class="cart-button" type="button" data-open-cart aria-label="Открыть корзину">
+            Корзина <span data-cart-count>0</span>
+          </button>
+          <button class="menu-button" type="button" data-menu aria-label="Открыть меню">☰</button>
+        </div>
+      </div>
+    </header><main>
+<section class="section"><div class="container"><p><a href="/">Главная</a> / Калькулятор солнечной зарядки LiFePO4</p><h1>Калькулятор солнечной зарядки LiFePO4</h1><p>Ориентировочное время солнечной зарядки по мощности панелей, ёмкости, уровню заряда, эффективности и солнечным часам.</p><nav class="tool-pills" aria-label="Инструменты"><a href="/tools/">Все инструменты</a><a href="/tools/autonomy/">Автономность</a><a href="/tools/energy/">Энергия</a><a href="/tools/solar/">Солнечная зарядка</a></nav><div class="tool-layout"><form class="tool-card" data-calculator="solar"><h2>Батарея и солнечные панели</h2><div class="tool-fields"><label class="tool-field">Напряжение аккумулятора, В<input type="number" inputmode="decimal" name="voltage" value="12.8" min="0.001" max="1000" step="any" required></label><label class="tool-field">Ёмкость аккумулятора, А·ч<input type="number" inputmode="decimal" name="ampHours" value="100" min="0" max="1000000000" step="any" required></label><label class="tool-field">Мощность панелей по паспорту, Вт<input type="number" inputmode="decimal" name="panelW" value="200" min="0" max="1000000" step="any" required></label><label class="tool-field">Эффективные солнечные часы в день<input type="number" inputmode="decimal" name="sunHours" value="4" min="0" max="24" step="any" required></label><label class="tool-field">Начальный заряд <output id="startSoc-value">20%</output><input type="range" name="startSoc" aria-label="Начальный заряд, %" min="0" max="100" value="20" data-range-output="startSoc-value"></label><label class="tool-field">Целевой заряд <output id="targetSoc-value">100%</output><input type="range" name="targetSoc" aria-label="Целевой заряд, %" min="0" max="100" value="100" data-range-output="targetSoc-value"></label><label class="tool-field">Общая эффективность системы <output id="efficiency-value">80%</output><input type="range" name="efficiency" aria-label="Эффективность, %" min="1" max="100" value="80" data-range-output="efficiency-value"></label></div><p class="tool-muted">Эффективные солнечные часы — эквивалент работы при паспортной мощности, а не длина светового дня. КПД 80% — условный пример совокупных потерь.</p><div class="tool-actions"><button class="btn btn-primary" type="submit" disabled>Рассчитать</button></div><noscript><p>Для интерактивного расчёта включите JavaScript. Формулы и примеры приведены ниже.</p></noscript><p class="tool-muted">Ввод остаётся в вашем браузере. Аналитика после согласия получает только тип инструмента и факт расчёта.</p><p id="calculation-error" class="tool-error" role="alert" hidden></p></form><aside class="tool-card tool-result" id="calculation-placeholder"><h2>Как пользоваться</h2><p class="tool-flow">Панели → контроллер → батарея</p><p>Выберите начальный и целевой заряд. Результат покажет необходимую энергию и эквивалентные солнечные часы. Это оценка по введённым условиям, а не прогноз погоды.</p><p class="tool-muted">Все результаты ориентировочные. Значения примеров — допущения, не испытания батареи или ваших приборов.</p></aside><section class="tool-card tool-result" id="calculation-result" aria-live="polite" tabindex="-1" hidden><h2>Ориентировочный результат</h2><p class="tool-kpi" id="result-main">—</p><div class="tool-stats"><div class="tool-stat"><span>Нужно накопить в батарее</span><strong id="result-needed">—</strong></div><div class="tool-stat"><span>Оценка за солнечный день</span><strong id="result-daily">—</strong></div></div><p id="result-days"></p><p class="tool-muted">Не учтены параллельная нагрузка, ограничение тока контроллером/BMS и замедление к концу зарядки.</p></section></div><section class="tool-copy"><h2>Как читать результат</h2><p>Необходимая энергия = В × А·ч × (целевой заряд − начальный заряд) / 100. Эффективная мощность = паспортная мощность панелей × эффективность системы. Солнечные часы = необходимая энергия / эффективная мощность. Эквивалентные дни = часы / эффективные солнечные часы в день.</p><p>Условный пример: 12,8 В, 100 А·ч, заряд с 20% до 100%, панели 200 Вт, эффективность 80%. Нужно 1024 Вт·ч, эффективная мощность 160 Вт, то есть 6,4 эквивалентных часа или 1,6 солнечного дня при 4 эффективных часах в день. Это не обещание зарядки за определённое число календарных дней.</p><h2>Панели подключают через подходящий контроллер</h2><p>Проверьте совместимость контроллера с LiFePO4, диапазон напряжения панелей, допустимый ток заряда, профиль зарядки, ограничения BMS и температуры по документации вашей батареи. Нельзя переносить настройки от другой модели. Панели не подключают к аккумулятору напрямую.</p><p>Погода, затенение, угол установки и нагрев панелей меняют выработку. Если контроллер ограничивает мощность, уменьшите исходную оценку до допустимого уровня. Для системы с постоянной нагрузкой её расход нужно вычесть из поступающей энергии; этот инструмент такого баланса не моделирует. При нулевой мощности или нулевых солнечных часах расчёт сообщает об отсутствии зарядки.</p><p><a href="/tools/autonomy/">Оценить расход потребителей</a> · <a href="/articles/skolko-rabotaet-lifepo4-100ah/">Разобраться в запасе энергии 100 А·ч</a></p></section><section class="tool-copy"><h2>Обсудить автономное питание</h2><p><a href="/products/batlfp12100/">HELIONYX LiFePO4 12,8 В 100 А·ч</a> — отправная точка для консультации. Пробная партия в подготовке, цена уточняется. Расчёт не подтверждает совместимость с вашей системой. До выбора согласуйте ток BMS, зарядное устройство, температуру и схему соединения. <a href="/contacts/">Задать технический вопрос</a> · <a href="/documents/#lifepo4">Статус документации LiFePO4</a>.</p></section></div></section>
+</main><footer class="site-footer">
+      <div class="container footer-grid">
+        <div>
+          <img class="footer-logo" src="/assets/brand/helionyx-wordmark.png" alt="HELIONYX">
+          <p>Аккумуляторы для роботов-пылесосов и вертикальных пылесосов. Поможем проверить совместимость до заказа.</p>
+        </div>
+        <div>
+          <h3>Связаться</h3>
+          <a href="tel:+79081445933">+7 908 144-59-33</a>
+          <a href="tel:+79081391892">+7 908 139-18-92</a>
+          <a href="mailto:shvevgen@yandex.ru">shvevgen@yandex.ru</a>
+        </div>
+        <div>
+          <h3>Покупателям</h3><a href="/tools/">Калькуляторы</a><a href="/lab/">Методика измерений</a><a href="/compatibility/">Совместимость и маркировки</a><a href="/about/">О бренде HELIONYX</a><a href="/documents/">Документы и испытания</a>
+          <a href="/catalog/">Каталог</a><a href="/articles/">Полезные статьи</a>
+          <a href="/contacts/">Оплата и доставка</a>
+          <a href="/privacy/">Политика конфиденциальности</a>
+        </div>
+        <div>
+          <h3>Продавец</h3>
+          <p>ИП Швырев Евгений Александрович<br>ИНН 366109068798<br>ОГРНИП 321366800006623</p>
+        </div>
+      </div>
+      <div class="container footer-bottom">© 2026 HELIONYX. Товарный знак зарегистрирован.</div>
+    </footer><div class="cart-overlay" data-cart-overlay></div>
+    <aside class="cart-drawer" data-cart-drawer aria-label="Корзина" aria-hidden="true">
+      <div class="cart-drawer__header">
+        <h2>Ваш заказ</h2>
+        <button type="button" data-close-cart aria-label="Закрыть">×</button>
+      </div>
+      <div class="cart-items" data-cart-items></div>
+      <div class="cart-empty" data-cart-empty>Корзина пока пуста</div>
+      <div class="cart-total"><span>Товары</span><strong data-cart-total>0 ₽</strong></div>
+      <p class="cart-note">На следующем шаге выберите город и способ доставки СДЭК. Итоговая сумма появится до оплаты.</p>
+      <a class="button button--wide" href="/checkout/" data-checkout-whatsapp>Перейти к оформлению</a>
+    </aside><script src="/assets/products.js"></script><script src="/assets/site.js"></script><script defer src="/assets/calculator-math.js"></script><script defer src="/assets/calculators.js"></script></body></html>
