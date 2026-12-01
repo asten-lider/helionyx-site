@@ -8,6 +8,7 @@ import argparse
 import csv
 import datetime as dt
 import json
+import math
 import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -55,7 +56,15 @@ def load_inventory(path):
     return records
 
 
-def generate(root, output, inventory_path):
+def generate(root, output, inventory_path, verified_on=None, *, as_of=None):
+    # A catalog snapshot does not prove present-day warehouse availability.
+    today = as_of or dt.datetime.now(dt.timezone.utc).date()
+    try:
+        verification = dt.date.fromisoformat(verified_on or '')
+    except (TypeError, ValueError):
+        raise ValueError('Owner verification date required: --verified-on YYYY-MM-DD')
+    if not 0 <= (today - verification).days <= 7:
+        raise ValueError('Inventory verification must not be future-dated or older than 7 days')
     verified = load_inventory(inventory_path)
     products = sorted((root / "products").glob("*/index.html"))
     seen = set()
@@ -85,13 +94,18 @@ def generate(root, output, inventory_path):
         if offer.get("priceCurrency") != "RUB":
             raise ValueError(f"{slug}: currency mismatch")
         price = offer["price"]
-        if isinstance(price, bool) or not isinstance(price, (float,int)) or price <= 0:
+        if isinstance(price, bool) or not isinstance(price, (float,int)) or not math.isfinite(price) or price <= 0:
             raise ValueError(f"{slug}: invalid price")
         if str(p.get("sku")) not in verified:
             excluded.append(slug + " (unverified stock)")
             continue
         seen.add(str(p["sku"]))
-        price, in_stock = verified[str(p["sku"])]
+        inventory_price, in_stock = verified[str(p["sku"])]
+        if inventory_price != price:
+            raise ValueError(f'{slug}: inventory price differs from the product page; refusing export')
+        page_available = AVAILABILITY.get(offer.get('availability'))
+        if page_available is None or (page_available == 'true') != in_stock:
+            raise ValueError(f'{slug}: inventory availability differs from the product page; refusing export')
         status = "true" if in_stock else "false"
         images = p.get("image", [])
         if isinstance(images, str):
@@ -112,13 +126,18 @@ def generate(root, output, inventory_path):
         add(entry, "vendor", p.get("brand", {}).get("name", "HELIONYX"))
         add(entry, "vendorCode", sku)
         add(entry, "description", p.get("description", ""))
-    if len(offers) != len(verified) or not offers or seen != set(verified):
+    if len(offers) != len(verified) or len(offers) == 0 or seen != set(verified):
         raise ValueError(f"Inventory mismatch: offers={len(offers)}, verified={len(verified)}, unknown SKUs={sorted(set(verified)-seen)}")
     if len({x.attrib["id"] for x in offers}) != len(offers):
         raise ValueError("Duplicate product SKU in feed")
     ET.indent(catalog, space="  ")
     output.parent.mkdir(parents=True, exist_ok=True)
-    ET.ElementTree(catalog).write(output, encoding="utf-8", xml_declaration=True)
+    temporary = output.with_name(output.name + '.tmp')
+    try:
+        ET.ElementTree(catalog).write(temporary, encoding="utf-8", xml_declaration=True)
+        temporary.replace(output)
+    finally:
+        temporary.unlink(missing_ok=True)
     print(f"YML OK: {len(offers)} offers; excluded: {', '.join(excluded)}")
 
 if __name__ == "__main__":
@@ -126,5 +145,6 @@ if __name__ == "__main__":
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--inventory", type=Path, required=True, help="Owner-verified current SKU, price and stock CSV")
+    parser.add_argument("--verified-on", required=True, help="Date stock was actually checked by owner (YYYY-MM-DD; maximum age 7 days)")
     args = parser.parse_args()
-    generate(args.root, args.output, args.inventory)
+    generate(args.root, args.output, args.inventory, args.verified_on)

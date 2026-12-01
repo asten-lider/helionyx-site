@@ -10,6 +10,10 @@ on:
       - 'deploy/helionyx-batteries-*.json'
       - 'tests/test_seo_stage2.py'
       - 'tests/test_stage3.py'
+      - 'tests/test_commercial_stage4.py'
+      - 'tools/audit-commercial-readiness.py'
+      - 'tools/build-yandex-yml.py'
+      - 'data/search-query-map-stage4.json'
       - 'tests/test_calculators.cjs'
       - 'tools/audit-public-seo.py'
       - 'tests/test_search_normalize.cjs'
@@ -39,4 +43,6 @@ jobs:
       - run: node tests/test_calculators.cjs
       - run: python3 -m unittest discover -s tests -p 'test_stage3.py' -v
       - run: python3 -m unittest discover -s tests -p 'test_analytics_install.py' -v
+      - run: python3 -m unittest discover -s tests -p 'test_commercial_stage4.py' -v
+      - run: python3 tools/audit-commercial-readiness.py
       - run: python3 tools/audit-public-seo.py
