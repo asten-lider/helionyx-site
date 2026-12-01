@@ -74,3 +74,16 @@
     padding: 10px 12px;
   }
 }
+
+/* Compact first screen: both business directions stay above the large visuals. */
+@media (max-width: 760px) {
+  .home-page .hero-grid { min-height: auto; padding: 24px 0 32px; gap: 20px; }
+  .home-page .hero h1 { font-size: clamp(30px, 8.5vw, 38px); line-height: 1.08; letter-spacing: -.035em; }
+  .home-page .hero-copy > p { font-size: 16px; line-height: 1.5; margin-top: 16px; }
+  .home-page .hero-actions { margin-top: 20px; gap: 10px; }
+  .home-page .hero-actions .button { min-height: 48px; font-size: 15px; }
+  .home-page .hero-points { margin-top: 18px; gap: 6px 14px; }
+  .home-page .hero-visual--labels { min-height: 240px; }
+  .home-page .lifepo4-hero-stack { width: min(300px, 100%); min-height: 240px; }
+  .home-page .lifepo4-hero-card { width: 78%; }
+}

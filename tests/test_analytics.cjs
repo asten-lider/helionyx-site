@@ -53,3 +53,5 @@ assert.doesNotThrow(()=>failure.api.goal('payment_redirect'));
 assert.doesNotThrow(()=>failure.api.ecommerce('add','dyson-v7',1));
 for(const p of products){const detail=setup('granted',{pathname:'/products/'+p.slug+'/'});assert.equal(detail.context.window.dataLayer[0].ecommerce.detail.products[0].id,p.slug);}
 console.log('Analytics consent, idempotence, ecommerce, withdrawal and PII allowlist: PASS');
+
+for(const route of ["/about/","/compatibility/","/documents/"]){const t=setup("granted",{pathname:route});assert.equal(t.context.window.ym.a[0][2].url,"https://helionyx.pro"+route);assert.equal(setup(null,{pathname:route}).scripts.length,0);}

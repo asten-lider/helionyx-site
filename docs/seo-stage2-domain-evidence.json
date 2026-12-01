@@ -1,0 +1,135 @@
+{
+  "date": "2026-11-30",
+  "sources": {
+    "HELIONYX-stage2-domain-diagnostics.json": {
+      "dns": {
+        "helionyx.store": {
+          "error": "[Errno 11001] getaddrinfo failed"
+        },
+        "www.helionyx.store": {
+          "error": "[Errno 11001] getaddrinfo failed"
+        },
+        "helionyx.pro": [
+          "135.106.177.241"
+        ]
+      },
+      "http": [
+        {
+          "url": "http://helionyx.store/",
+          "status": 503,
+          "location": null
+        },
+        {
+          "url": "http://helionyx.store/products/dyson-v7/?utm_source=migration-check",
+          "status": 503,
+          "location": null
+        },
+        {
+          "url": "http://www.helionyx.store/",
+          "status": 503,
+          "location": null
+        },
+        {
+          "url": "http://www.helionyx.store/products/dyson-v7/?utm_source=migration-check",
+          "status": 503,
+          "location": null
+        },
+        {
+          "url": "https://helionyx.store/",
+          "error": "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1000)>"
+        },
+        {
+          "url": "https://helionyx.store/products/dyson-v7/?utm_source=migration-check",
+          "error": "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1000)>"
+        },
+        {
+          "url": "https://www.helionyx.store/",
+          "error": "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1000)>"
+        },
+        {
+          "url": "https://www.helionyx.store/products/dyson-v7/?utm_source=migration-check",
+          "error": "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1000)>"
+        }
+      ]
+    },
+    "HELIONYX-stage2-dns.json": [
+      {
+        "resolver": "google",
+        "url": "https://dns.google/resolve?name=helionyx.store&type=A",
+        "status": 3,
+        "answer": null,
+        "authority": [
+          {
+            "name": "store.",
+            "type": 6,
+            "TTL": 300,
+            "data": "ns.trs-dns.com. trs-ops.tucows.com. 1796046568 1800 900 604800 300"
+          }
+        ]
+      },
+      {
+        "resolver": "google",
+        "url": "https://dns.google/resolve?name=helionyx.store&type=AAAA",
+        "status": 3,
+        "answer": null,
+        "authority": [
+          {
+            "name": "store.",
+            "type": 6,
+            "TTL": 300,
+            "data": "ns.trs-dns.com. trs-ops.tucows.com. 1796046568 1800 900 604800 300"
+          }
+        ]
+      },
+      {
+        "resolver": "google",
+        "url": "https://dns.google/resolve?name=helionyx.store&type=NS",
+        "status": 3,
+        "answer": null,
+        "authority": [
+          {
+            "name": "store.",
+            "type": 6,
+            "TTL": 300,
+            "data": "ns.trs-dns.com. trs-ops.tucows.com. 1796046568 1800 900 604800 300"
+          }
+        ]
+      },
+      {
+        "resolver": "cloudflare",
+        "error": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1000)>"
+      }
+    ],
+    "HELIONYX-stage2-rdap.json": {
+      "url": "https://rdap.radix.host/rdap/domain/helionyx.store",
+      "http": 200,
+      "status": [
+        "client hold",
+        "client transfer prohibited"
+      ],
+      "events": [
+        {
+          "eventAction": "registration",
+          "eventActor": "regru",
+          "eventDate": "2026-07-27T08:49:01.197Z"
+        },
+        {
+          "eventAction": "expiration",
+          "eventDate": "2027-07-27T08:49:01.197Z"
+        },
+        {
+          "eventAction": "last changed",
+          "eventDate": "2026-08-11T21:26:59.327Z"
+        },
+        {
+          "eventAction": "last update of RDAP database",
+          "eventDate": "2026-11-30T14:05:45.838Z"
+        }
+      ],
+      "nameservers": [
+        "ns1.reg.ru",
+        "ns2.reg.ru"
+      ]
+    }
+  }
+}

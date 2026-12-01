@@ -1,0 +1,14 @@
+.knowledge-copy { max-width: 1040px; }
+.knowledge-copy h1 { font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.12; letter-spacing: -.03em; }
+.knowledge-copy h2 { margin-top: 2.5rem; }
+.knowledge-copy p, .knowledge-copy li, .knowledge-copy dd { font-size: 1rem; line-height: 1.65; }
+.knowledge-copy a, .knowledge-links a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+.knowledge-index { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 28px 0; }
+.knowledge-index a { padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.knowledge-product { scroll-margin-top: 90px; padding: 24px 0; border-top: 1px solid var(--line); }
+.knowledge-product h3 { font-size: 1.35rem; }
+.knowledge-product dt { margin-top: 14px; font-weight: 700; }
+.knowledge-product dd { margin: 4px 0 0; overflow-wrap: anywhere; }
+.knowledge-note { padding: 16px; border-left: 3px solid var(--orange, #ff7100); background: var(--soft); border-radius: 8px; }
+.knowledge-links ul { display: flex; flex-wrap: wrap; gap: 12px 26px; padding-left: 20px; }
+@media (max-width: 760px) { .knowledge-index { grid-template-columns: 1fr; } .knowledge-copy h1 { font-size: 2rem; } }
