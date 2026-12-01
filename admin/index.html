@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Заказы HELIONYX</title>
+  <title>HELIONYX CONTROL CENTER — управление магазином</title>
   <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#0d5fff">
@@ -21,20 +21,20 @@
     .items{margin:0 0 14px;padding-left:20px}.delivery{color:#445269;margin:0 0 10px}.cdek{margin:0 0 15px;padding:10px 12px;border-radius:10px;background:#edf3ff;color:#234a87;font-size:13px}.cdek--ok{background:#e9f8ef;color:#16733e}.cdek--error{background:#fff0f0;color:#a32626}.empty{padding:30px;text-align:center;color:#6b788b}
     @media(max-width:700px){.wrap{margin:18px auto}.login{flex-direction:column}.meta{grid-template-columns:1fr}.order-head{flex-direction:column}}
   </style>
-</head>
+<link rel="stylesheet" href="/admin/control-center.css"><script defer src="/admin/control-model.js"></script><script defer src="/admin/control-center.js"></script></head>
 <body>
   <main class="wrap">
     <section class="top">
-      <h1>Заказы HELIONYX</h1>
-      <p>Закрытая панель. Второй чек формируйте только после фактической выдачи товара покупателю.</p>
+      <h1>HELIONYX CONTROL CENTER</h1>
+      <p>Просмотр магазина на базе существующей панели. Закрытые данные заказов — только после серверной проверки ключа. Новые разделы не записывают цены, остатки или заказы.</p>
       <p><a href="/admin/deals/" style="display:inline-block;margin-top:14px;color:#0d5fff;font-weight:700">Исторические сделки HELIONYX →</a></p>
     </section>
     <section class="login">
-      <input type="password" autocomplete="current-password" data-token placeholder="Ключ администратора — хранится только в этой вкладке">
-      <button type="button" data-load>Показать заказы</button>
+      <input type="password" autocomplete="current-password" data-token aria-label="Ключ администратора" placeholder="Ключ администратора — хранится только в этой вкладке">
+      <button type="button" data-load>Показать заказы</button><button type="button" data-admin-logout>Закрыть доступ</button>
     </section>
     <p class="status" data-status role="status" aria-live="polite"></p>
-    <section class="orders" data-orders></section>
+    <nav class="control-nav" aria-label="Разделы управления"><button type="button" data-control-view="overview" aria-current="page">Сводка</button><button type="button" data-control-view="orders" aria-current="false">Заказы и оплата</button><button type="button" data-control-view="revenue" aria-current="false">Выручка</button><button type="button" data-control-view="catalog" aria-current="false">Ассортимент</button><button type="button" data-control-view="stock" aria-current="false">Остатки</button><button type="button" data-control-view="prices" aria-current="false">Цены</button><button type="button" data-control-view="delivery" aria-current="false">Доставка</button><button type="button" data-control-view="feeds" aria-current="false">Товарные фиды</button><button type="button" data-control-view="documents" aria-current="false">Документы</button><button type="button" data-control-view="analytics" aria-current="false">Аналитика</button><button type="button" data-control-view="health" aria-current="false">Состояние сайта</button><button type="button" data-control-view="journal" aria-current="false">Журнал</button></nav><section class="control-panel" data-control-panel="overview" tabindex="-1" ><h2>Общая сводка</h2><p class="control-note">Каталог — публичные данные сайта. Заказы загружаются только кнопкой «Показать заказы» после проверки ключа. Полная выручка, фактический склад и посещаемость без источника показываются как Н/Д.</p><div class="control-grid"><div class="control-stat"><span>Товаров в каталоге</span><strong data-cc-count>Загрузка…</strong><span>Карточки, не остатки склада</span></div><div class="control-stat"><span>Предложений в снимке YML</span><strong data-cc-feed>Н/Д</strong><span data-cc-feed-date>Дата источника уточняется</span></div><div class="control-stat"><span>Фактические остатки</span><strong>Н/Д</strong><span>Свежая проверка владельцем не получена</span></div><div class="control-stat"><span>Заказов в загруженной выборке</span><strong data-cc-orders>Не загружено</strong><span>До 100 последних, не все заказы магазина</span></div><div class="control-stat"><span>Выручка по дате оплаты</span><strong>Н/Д</strong><span>API не возвращает paid_at и суммы возвратов</span></div><div class="control-stat"><span>Визиты и конверсия</span><strong>Н/Д</strong><span>Нет подключения кабинета Метрики</span></div></div><p class="control-small" data-cc-source></p></section><section class="control-panel" data-control-panel="orders" tabindex="-1" hidden><h2>Заказы и статусы оплаты</h2><p class="control-note">Существующий режим заказов и операций сохранён. Создание накладной и второго чека — действующие операции, не новые функции просмотра. Второй чек формируется только после фактической выдачи товара.</p><p class="control-small">Источник: защищённый GET /api/admin/orders, до 100 последних заказов. Обновление не проверяет платёж через публичный status endpoint и не создаёт отправление.</p><section class="orders" data-orders></section></section><section class="control-panel" data-control-panel="revenue" tabindex="-1" hidden><h2>Выручка за период</h2><p class="control-note">Подтверждённая выручка по дате оплаты: <strong>Н/Д</strong>. Текущий API не предоставляет дату оплаты, полный реестр и суммы возвратов. Ниже — только срез уже загруженных заказов по дате создания, включает доставку; это не финансовый отчёт.</p><div class="control-filters"><label>Созданы с<input type="date" data-period-from></label><label>Созданы по<input type="date" data-period-to></label><button type="button" data-period-apply>Посмотреть выборку</button></div><p data-period-result role="status">Сначала загрузите заказы с ключом администратора.</p></section><section class="control-panel" data-control-panel="catalog" tabindex="-1" hidden><h2>Все 19 товаров</h2><p class="control-note">Цена и статус предложения — из каталога. Физическое количество и дата текущей проверки неизвестны. Октябрьская история не считается свежей инвентаризацией.</p><div class="control-filters"><label>Поиск по артикулу или названию<input type="search" data-catalog-query></label><label>Показать<select data-catalog-mode><option value="all">Все товары</option><option value="feed">Включённые в снимок YML</option><option value="missing">Отсутствующие в снимке YML</option><option value="review">На контроле</option></select></label></div><p data-catalog-count role="status"></p><div data-catalog-table></div></section><section class="control-panel" data-control-panel="stock" tabindex="-1" hidden><h2>Фактические остатки</h2><p>Количество на складе: <strong>Н/Д для всех 19 товаров</strong>. Публичное «В наличии» не является независимым подтверждением остатка. Дата свежей проверки отсутствует.</p><p>Исторические источники: 14 SKU от 28 октября и расширенная запись по 17 SKU от 29 октября 2026 года. Количество не восстанавливается из этих статусов.</p><button type="button" data-stock-template>Скачать пустой шаблон сверки 17 SKU с ценой</button><p class="control-small">В шаблоне есть артикул и действующая цена, поле stock пустое. Это заготовка, не подтверждённая выгрузка; LiFePO4 без цены исключены. Не загружайте её в Яндекс без сверки.</p><p><a href="/docs/yandex-feed-owner-guide-stage5.md">Порядок сверки и формирования локального YML</a></p><button disabled type="button">Запись остатков не подключена</button></section><section class="control-panel" data-control-panel="prices" tabindex="-1" hidden><h2>Действующие цены</h2><p>Источник — публичные карточки. Цены не редактируются. Две LiFePO4 остаются с уточняемой ценой.</p><div data-price-table></div><p><a href="/docs/control-center-architecture-stage5.md">Архитектура будущего управления ценами без редактирования HTML</a></p><button disabled type="button">Изменение цен требует отдельного утверждения</button></section><section class="control-panel" data-control-panel="delivery" tabindex="-1" hidden><h2>Статусы доставки</h2><p>Показывается сохранённый статус СДЭК из последней загрузки заказов. Новый запрос в СДЭК и создание накладных не выполняются.</p><div data-delivery-table>Заказы не загружены.</div></section><section class="control-panel" data-control-panel="feeds" tabindex="-1" hidden><h2>Яндекс Товары и другие фиды</h2><p data-feed-summary>Снимок опубликованного YML загружается…</p><button type="button" data-feed-refresh>Сверить действующий YML</button><p class="control-small">Только чтение файла /helionyx-yandex.yml. Проверка не подтверждает склад или модерацию в кабинете.</p><p data-feed-message role="status"></p><div data-feed-table></div><p>OpenAI JSONL — локальная заготовка. Региональная интеграция RU не подтверждена, актуальные геополя требуют отдельного решения. Не готов к отправке.</p><p><a href="/docs/yandex-feed-owner-guide-stage5.md">Инструкция владельцу по Яндекс Товарам</a> · <a href="/docs/product-feeds-stage4.md">Аудит форматов и ограничений</a></p></section><section class="control-panel" data-control-panel="documents" tabindex="-1" hidden><h2>Технические документы</h2><p>UN38.3 относится к транспортным испытаниям указанной модели, не является универсальным сертификатом качества. Спорные характеристики и гарантия Jet 60 остаются на контроле.</p><div data-document-table></div><p><a href="/docs/technical-evidence-register-stage4.md">Реестр документов для подтверждения</a></p></section><section class="control-panel" data-control-panel="analytics" tabindex="-1" hidden><h2>Посещения и конверсия</h2><p class="control-note">Показы, визиты, CTR, конверсия и оплаченные покупки в аналитике: <strong>Н/Д</strong>. Цифры из кабинета не получены. Админпанель не загружает Метрику и не передаёт данные заказов.</p><p>Purchase существует только в изолированном тестовом прототипе, не подключённом к рабочей оплате.</p><p><a href="/docs/analytics-exports-stage4.md">Нужные выгрузки из кабинетов</a> · <a href="/docs/weekly-owner-report-template.md">Недельный отчёт владельца</a> · <a href="/docs/purchase-prototype-stage5.md">Границы тестового purchase</a></p></section><section class="control-panel" data-control-panel="health" tabindex="-1" hidden><h2>Состояние сайта</h2><p>Проверяются только публичные health/config endpoints. Это не аудит всех страниц и не тест оплаты.</p><button type="button" data-health-refresh>Проверить доступность API</button><p data-health-result role="status">Проверка ещё не выполнялась.</p><p><a href="/sitemap.xml">Sitemap</a> · <a href="/robots.txt">Robots</a> · <a href="https://github.com/asten-lider/helionyx-site/actions" rel="noopener noreferrer" target="_blank">GitHub Actions</a></p></section><section class="control-panel" data-control-panel="journal" tabindex="-1" hidden><h2>Журнал административных изменений</h2><p class="control-note">Постоянный серверный журнал действий не реализован. История Git отражает изменения кода, а не действия администратора. Для защищённого журнала нужны отдельные backend/БД/роли.</p><p>Ниже — временные отметки проверок этой вкладки. Они не содержат ключей, покупателей и сумм заказов, не сохраняются и не являются аудиторским журналом.</p><ul class="control-log" data-control-log><li>Проверки ещё не выполнялись.</li></ul></section>
   </main>
   <script>
     (function () {
@@ -42,7 +42,8 @@
       const loadButton = document.querySelector("[data-load]");
       const statusNode = document.querySelector("[data-status]");
       const ordersNode = document.querySelector("[data-orders]");
-      tokenInput.value = sessionStorage.getItem("helionyx-admin-token") || "";
+      let requestGeneration = 0;
+      try { tokenInput.value = sessionStorage.getItem("helionyx-admin-token") || ""; } catch (_) {}
 
       const money = value => new Intl.NumberFormat("ru-RU").format(value) + " ₽";
       const statuses = {
@@ -54,7 +55,7 @@
       async function api(path, options) {
         const token = tokenInput.value.trim();
         if (!token) throw new Error("Введите ключ администратора.");
-        sessionStorage.setItem("helionyx-admin-token", token);
+        try { sessionStorage.setItem("helionyx-admin-token", token); } catch (_) {}
         const response = await fetch(path, {
           ...options,
           headers: {Accept: "application/json", Authorization: "Bearer " + token, ...(options && options.headers)},
@@ -157,20 +158,32 @@
       }
 
       async function loadOrders() {
+        const generation = ++requestGeneration;
         loadButton.disabled = true;
         statusNode.textContent = "Загружаем заказы…";
         try {
           const payload = await api("/api/admin/orders");
-          render(payload.orders || []);
+          if (generation !== requestGeneration) return;
+          if (!Array.isArray(payload.orders)) throw new Error("Неполный ответ API");
+          render(payload.orders);
+          document.dispatchEvent(new CustomEvent("helionyx:orders-loaded", {detail: (payload.orders || []).map(o => ({id:o.id,status:o.status,amount:o.amount,created_at:o.created_at,cdek_status:o.cdek?.status || "",has_shipment:Boolean(o.cdek?.uuid)}))}));
           statusNode.textContent = "Заказы обновлены.";
         } catch (error) {
+          if (generation !== requestGeneration) return;
           ordersNode.replaceChildren();
-          statusNode.textContent = error.message;
+          document.dispatchEvent(new CustomEvent("helionyx:orders-cleared"));
+          statusNode.textContent = "Не удалось загрузить заказы. Проверьте доступ или повторите позже.";
         } finally {
-          loadButton.disabled = false;
+          if (generation === requestGeneration) loadButton.disabled = false;
         }
       }
 
+      document.querySelector("[data-admin-logout]").addEventListener("click", () => {
+        requestGeneration++;
+        try { sessionStorage.removeItem("helionyx-admin-token"); } catch (_) {}
+        tokenInput.value = ""; ordersNode.replaceChildren(); loadButton.disabled = false;
+        document.dispatchEvent(new CustomEvent("helionyx:orders-cleared")); statusNode.textContent = "Доступ в этой вкладке закрыт. Серверный ключ не отозван.";
+      });
       loadButton.addEventListener("click", loadOrders);
       tokenInput.addEventListener("keydown", event => { if (event.key === "Enter") loadOrders(); });
     })();

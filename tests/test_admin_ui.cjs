@@ -1,0 +1,14 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync(require('node:path').join(__dirname,'../admin/index.html'),'utf8');const source=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
+function setup(){
+ const elements=new Map(),events=[],pending=[];const element=()=>({value:'',disabled:false,textContent:'',children:[],handlers:{},classList:{add(){}},appendChild(e){this.children.push(e);},replaceChildren(){this.children=[];},addEventListener(n,f){this.handlers[n]=f;}});
+ for(const k of ['[data-token]','[data-load]','[data-status]','[data-orders]','[data-admin-logout]'])elements.set(k,element());
+ const storage=new Map();const ctx={document:{querySelector:s=>elements.get(s),createElement:element,dispatchEvent:e=>events.push(e)},sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},fetch:()=>new Promise(resolve=>pending.push(resolve)),CustomEvent:class {constructor(type,opts){this.type=type;this.detail=opts?.detail;}},Intl,confirm:()=>false};vm.runInNewContext(source,ctx);return{elements,events,pending,storage};
+}
+const order={id:'HNX-TEST',status:'pending',amount:100,created_at:'2026-12-01T00:00:00Z',customer_name:'PRIVATE CUSTOMER',phone:'PRIVATE PHONE',email:'private@example.invalid',items:[],delivery:{},cdek:{}};
+(async()=>{
+ let t=setup();t.elements.get('[data-token]').value='fixture-only';let request=t.elements.get('[data-load]').handlers.click();t.elements.get('[data-admin-logout]').handlers.click();t.pending[0]({ok:true,headers:{get:()=> 'application/json'},json:async()=>({orders:[order]})});await request;assert.equal(t.elements.get('[data-orders]').children.length,0);assert.equal(t.storage.size,0);assert.equal(t.events.filter(e=>e.type==='helionyx:orders-loaded').length,0);
+ t=setup();t.elements.get('[data-token]').value='fixture-only';request=t.elements.get('[data-load]').handlers.click();t.pending[0]({ok:true,headers:{get:()=> 'application/json'},json:async()=>({orders:[order]})});await request;const evt=t.events.find(e=>e.type==='helionyx:orders-loaded');assert.ok(evt);const raw=JSON.stringify(evt.detail);for(const s of ['PRIVATE CUSTOMER','PRIVATE PHONE','private@example.invalid','customer_name','email'])assert.ok(!raw.includes(s));
+ t=setup();t.elements.get('[data-token]').value='fixture-only';request=t.elements.get('[data-load]').handlers.click();t.pending[0]({ok:true,headers:{get:()=> 'application/json'},json:async()=>({available:false})});await request;assert.equal(t.events.filter(e=>e.type==='helionyx:orders-loaded').length,0);assert.equal(t.elements.get('[data-orders]').children.length,0);
+ console.log('Admin UI: logout cancels stale render, minimal summary event, incomplete API does not invent empty orders PASS');
+})().catch(e=>{console.error(e);process.exitCode=1;});
