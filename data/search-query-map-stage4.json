@@ -1,0 +1,119 @@
+[
+  {
+    "query": "аккумулятор для Samsung Jet 60",
+    "primary_url": "https://helionyx.pro/products/samsung-jet60/",
+    "existing_products": [
+      "samsung-jet60"
+    ],
+    "status": "priced_catalog_offer",
+    "priority": "P1",
+    "physical_stock_verified_today": false,
+    "support_url": "https://helionyx.pro/compatibility/"
+  },
+  {
+    "query": "аккумулятор для Dyson V7",
+    "primary_url": "https://helionyx.pro/products/dyson-v7/",
+    "existing_products": [
+      "dyson-v7"
+    ],
+    "status": "priced_catalog_offer",
+    "priority": "P1",
+    "physical_stock_verified_today": false,
+    "support_url": "https://helionyx.pro/compatibility/"
+  },
+  {
+    "query": "аккумулятор для Dyson V8",
+    "primary_url": null,
+    "existing_products": [],
+    "status": "no_confirmed_product",
+    "priority": "hold",
+    "physical_stock_verified_today": false,
+    "support_url": "https://helionyx.pro/compatibility/"
+  },
+  {
+    "query": "аккумулятор для Dyson V11",
+    "primary_url": "https://helionyx.pro/products/dyson-v11/",
+    "existing_products": [
+      "dyson-v11"
+    ],
+    "status": "technical_review_required",
+    "priority": "hold_claims",
+    "physical_stock_verified_today": false,
+    "support_url": "https://helionyx.pro/compatibility/"
+  },
+  {
+    "query": "аккумулятор для робота-пылесоса Xiaomi",
+    "primary_url": "https://helionyx.pro/catalog/",
+    "existing_products": [
+      "xiaomi-1c-5200",
+      "xiaomi-1c-6400",
+      "xiaomi-g1",
+      "mop2-3200",
+      "mop2-lite",
+      "xiaomi-mopp-3200"
+    ],
+    "status": "multiple_models_require_matching",
+    "priority": "P1",
+    "physical_stock_verified_today": false,
+    "support_url": "https://helionyx.pro/compatibility/"
+  },
+  {
+    "query": "аккумулятор для Roborock",
+    "primary_url": "https://helionyx.pro/products/roborock-6400/",
+    "existing_products": [
+      "roborock-6400"
+    ],
+    "status": "priced_catalog_offer",
+    "priority": "P1",
+    "physical_stock_verified_today": false,
+    "support_url": "https://helionyx.pro/compatibility/"
+  },
+  {
+    "query": "аккумулятор для Dreame",
+    "primary_url": "https://helionyx.pro/catalog/",
+    "existing_products": [
+      "dreame-5200",
+      "dreame-6400"
+    ],
+    "status": "multiple_models_require_matching",
+    "priority": "P1",
+    "physical_stock_verified_today": false,
+    "support_url": "https://helionyx.pro/compatibility/"
+  },
+  {
+    "query": "LiFePO4 12,8 В 100 А·ч",
+    "primary_url": "https://helionyx.pro/products/batlfp12100/",
+    "existing_products": [
+      "batlfp12100",
+      "batlfp12100h"
+    ],
+    "status": "trial_batch_price_to_confirm",
+    "priority": "P2_consultation",
+    "physical_stock_verified_today": false,
+    "support_url": "https://helionyx.pro/tools/autonomy/"
+  },
+  {
+    "query": "аккумулятор для автодома",
+    "primary_url": "https://helionyx.pro/products/batlfp12100/",
+    "existing_products": [
+      "batlfp12100",
+      "batlfp12100h"
+    ],
+    "status": "trial_batch_system_review_required",
+    "priority": "P2_consultation",
+    "physical_stock_verified_today": false,
+    "support_url": "https://helionyx.pro/tools/autonomy/"
+  },
+  {
+    "query": "аккумулятор для автономного питания",
+    "primary_url": "https://helionyx.pro/products/batlfp12100/",
+    "existing_products": [
+      "batlfp12100",
+      "batlfp12100h"
+    ],
+    "status": "trial_batch_system_review_required",
+    "priority": "P2_consultation",
+    "physical_stock_verified_today": false,
+    "support_url": "https://helionyx.pro/tools/autonomy/"
+  }
+]
