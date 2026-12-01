@@ -4,6 +4,13 @@ on:
     paths:
       - '**/*.html'
       - 'assets/*.js'
+      - 'admin/**'
+      - 'tests/test_admin*'
+      - 'tests/test_control*'
+      - 'tests/test_purchase_prototype.py'
+      - 'tests/prototypes/**'
+      - 'tools/build-control-center-catalog.py'
+      - 'data/published-yml-stage5.json'
       - 'assets/*.css'
       - 'sitemap.xml'
       - 'tools/build-compatibility-page.py'
@@ -41,6 +48,11 @@ jobs:
       - run: node tests/test_search_normalize.cjs
       - run: node tests/test_analytics.cjs
       - run: node tests/test_calculators.cjs
+      - run: node tests/test_control_model.cjs
+      - run: node tests/test_admin_ui.cjs
+      - run: python3 -m unittest discover -s tests -p 'test_admin_security.py' -v
+      - run: python3 -m unittest discover -s tests -p 'test_control_center.py' -v
+      - run: python3 -m unittest discover -s tests -p 'test_purchase_prototype.py' -v
       - run: python3 -m unittest discover -s tests -p 'test_stage3.py' -v
       - run: python3 -m unittest discover -s tests -p 'test_analytics_install.py' -v
       - run: python3 -m unittest discover -s tests -p 'test_commercial_stage4.py' -v

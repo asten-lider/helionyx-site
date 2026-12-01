@@ -1,0 +1,413 @@
+{
+  "source": "Public Product JSON-LD and dated public YML evidence; not a warehouse system",
+  "catalog_count": 19,
+  "feed": {
+    "url": "https://helionyx.pro/helionyx-yandex.yml",
+    "checked_on": "2026-12-01",
+    "generated_at": "2026-10-29 06:58",
+    "offer_ids": [
+      "BAT1C5200",
+      "BAT1C6500",
+      "BAT1T5200",
+      "BAT1T6500",
+      "BATDYSV6_2500",
+      "BATDYSV7_2500",
+      "BATEXVAC660_3200",
+      "BATG1_3200",
+      "BATJET60",
+      "BATJET70",
+      "BATJET90",
+      "BATLGA9",
+      "BATMOP2_3200",
+      "BATRO6500"
+    ]
+  },
+  "products": [
+    {
+      "slug": "batlfp12100",
+      "sku": "BATLFP12100",
+      "name": "LiFePO4 аккумулятор HELIONYX BATLFP12100, 12.8V 100Ah, Bluetooth",
+      "url": "https://helionyx.pro/products/batlfp12100/",
+      "image": "https://helionyx.pro/assets/lifepo4/batlfp12100-front.png",
+      "price_rub": null,
+      "catalog_status": "Подготовка партии; цена уточняется",
+      "stock_quantity": null,
+      "stock_verified_on": null,
+      "historical_stock_date": null,
+      "in_published_yml": false,
+      "yml_reason": "Нет подтверждённой цены, подготовка партии",
+      "warranty_months": null,
+      "documents": [],
+      "document_status": "Документы готовой сборки требуют подтверждения",
+      "review_notes": [
+        "Пробная партия; нет отдельного UN38.3 готовой LiFePO4 сборки в публичном архиве."
+      ]
+    },
+    {
+      "slug": "batlfp12100h",
+      "sku": "BATLFP12100H",
+      "name": "LiFePO4 аккумулятор HELIONYX BATLFP12100H, 12.8V 100Ah, Bluetooth + подогрев",
+      "url": "https://helionyx.pro/products/batlfp12100h/",
+      "image": "https://helionyx.pro/assets/lifepo4/batlfp12100h-front.png",
+      "price_rub": null,
+      "catalog_status": "Подготовка партии; цена уточняется",
+      "stock_quantity": null,
+      "stock_verified_on": null,
+      "historical_stock_date": null,
+      "in_published_yml": false,
+      "yml_reason": "Нет подтверждённой цены, подготовка партии",
+      "warranty_months": null,
+      "documents": [],
+      "document_status": "Документы готовой сборки требуют подтверждения",
+      "review_notes": [
+        "Пробная партия; нет отдельного UN38.3 готовой LiFePO4 сборки в публичном архиве."
+      ]
+    },
+    {
+      "slug": "dreame-5200",
+      "sku": "BAT1T5200",
+      "name": "Аккумулятор HELIONYX для Dreame и Xiaomi, 5200 мАч",
+      "url": "https://helionyx.pro/products/dreame-5200/",
+      "image": "https://helionyx.pro/assets/products/dreame-5200/01.webp",
+      "price_rub": 2590,
+      "catalog_status": "В наличии на сайте",
+      "stock_quantity": null,
+      "stock_verified_on": null,
+      "historical_stock_date": "2026-10-28",
+      "in_published_yml": true,
+      "yml_reason": "Включён в опубликованный фид",
+      "warranty_months": 12,
+      "documents": [
+        "https://helionyx.pro/documents/un38-3/bat1t5200-summary.pdf"
+      ],
+      "document_status": "UN38.3 привязан к модели",
+      "review_notes": []
+    },
+    {
+      "slug": "dreame-6400",
+      "sku": "BAT1T6500",
+      "name": "Аккумулятор HELIONYX BAT1T6500 для Dreame и Xiaomi, 6400 мАч",
+      "url": "https://helionyx.pro/products/dreame-6400/",
+      "image": "https://helionyx.pro/assets/products/dreame-6400/01.webp",
+      "price_rub": 2890,
+      "catalog_status": "В наличии на сайте",
+      "stock_quantity": null,
+      "stock_verified_on": null,
+      "historical_stock_date": "2026-10-28",
+      "in_published_yml": true,
+      "yml_reason": "Включён в опубликованный фид",
+      "warranty_months": 12,
+      "documents": [
+        "https://helionyx.pro/documents/un38-3/bat1t6500.pdf"
+      ],
+      "document_status": "UN38.3 привязан к модели",
+      "review_notes": []
+    },
+    {
+      "slug": "dyson-v11",
+      "sku": "BATDYSV11_4000",
+      "name": "Аккумулятор для Dyson V11",
+      "url": "https://helionyx.pro/products/dyson-v11/",
+      "image": "https://helionyx.pro/assets/products/dyson-v11/01.webp",
+      "price_rub": 4990,
+      "catalog_status": "В наличии на сайте",
+      "stock_quantity": null,
+      "stock_verified_on": null,
+      "historical_stock_date": "2026-10-29",
+      "in_published_yml": false,
+      "yml_reason": "Есть цена в каталоге, отсутствует в действующем YML; требуется сверка остатков",
+      "warranty_months": 12,
+      "documents": [
+        "https://helionyx.pro/documents/un38-3/batdysv11.pdf"
+      ],
+      "document_status": "UN38.3 привязан к модели",
+      "review_notes": [
+        "На контроле: нормированная ёмкость V11 и номер 968670-02."
+      ]
+    },
+    {
+      "slug": "dyson-v6",
+      "sku": "BATDYSV6_2500",
+      "name": "Аккумулятор для Dyson V6",
+      "url": "https://helionyx.pro/products/dyson-v6/",
+      "image": "https://helionyx.pro/assets/products/dyson-v6/01.webp",
+      "price_rub": 3090,
+      "catalog_status": "В наличии на сайте",
+      "stock_quantity": null,
+      "stock_verified_on": null,
+      "historical_stock_date": "2026-10-28",
+      "in_published_yml": true,
+      "yml_reason": "Включён в опубликованный фид",
+      "warranty_months": 12,
+      "documents": [
+        "https://helionyx.pro/documents/un38-3/batdysv6.pdf"
+      ],
+      "document_status": "UN38.3 привязан к модели",
+      "review_notes": []
+    },
+    {
+      "slug": "dyson-v7",
+      "sku": "BATDYSV7_2500",
+      "name": "Аккумулятор для Dyson V7 / SV11",
+      "url": "https://helionyx.pro/products/dyson-v7/",
+      "image": "https://helionyx.pro/assets/products/dyson-v7/01.webp",
+      "price_rub": 3190,
+      "catalog_status": "В наличии на сайте",
+      "stock_quantity": null,
+      "stock_verified_on": null,
+      "historical_stock_date": "2026-10-28",
+      "in_published_yml": true,
+      "yml_reason": "Включён в опубликованный фид",
+      "warranty_months": 12,
+      "documents": [
+        "https://helionyx.pro/documents/un38-3/batdysv7.pdf"
+      ],
+      "document_status": "UN38.3 привязан к модели",
+      "review_notes": [
+        "Номер 968670-02 требует сверки; не выбирать только по номеру."
+      ]
+    },
+    {
+      "slug": "exvac-3200",
+      "sku": "BATEXVAC660_3200",
+      "name": "Аккумулятор INR18650 M26-4S1P, 3200 мАч",
+      "url": "https://helionyx.pro/products/exvac-3200/",
+      "image": "https://helionyx.pro/assets/products/exvac-3200/01.webp",
+      "price_rub": 2090,
+      "catalog_status": "В наличии на сайте",
+      "stock_quantity": null,
+      "stock_verified_on": null,
+      "historical_stock_date": "2026-10-28",
+      "in_published_yml": true,
+      "yml_reason": "Включён в опубликованный фид",
+      "warranty_months": 12,
+      "documents": [
+        "https://helionyx.pro/documents/un38-3/batexvac660.pdf"
+      ],
+      "document_status": "UN38.3 привязан к модели",
+      "review_notes": []
+    },
+    {
+      "slug": "lg-a9",
+      "sku": "BATLGA9",
+      "name": "Аккумулятор для LG CordZero A9",
+      "url": "https://helionyx.pro/products/lg-a9/",
+      "image": "https://helionyx.pro/assets/products/lg-a9/01.webp",
+      "price_rub": 3390,
+      "catalog_status": "В наличии на сайте",
+      "stock_quantity": null,
+      "stock_verified_on": null,
+      "historical_stock_date": "2026-10-28",
+      "in_published_yml": true,
+      "yml_reason": "Включён в опубликованный фид",
+      "warranty_months": 12,
+      "documents": [
+        "https://helionyx.pro/documents/un38-3/batlga9.pdf"
+      ],
+      "document_status": "UN38.3 привязан к модели",
+      "review_notes": []
+    },
+    {
+      "slug": "mop2-3200",
+      "sku": "BATMOP2_3200",
+      "name": "Аккумулятор для Xiaomi Vacuum-Mop 2",
+      "url": "https://helionyx.pro/products/mop2-3200/",
+      "image": "https://helionyx.pro/assets/products/mop2-3200/01.webp",
+      "price_rub": 1990,
+      "catalog_status": "В наличии на сайте",
+      "stock_quantity": null,
+      "stock_verified_on": null,
+      "historical_stock_date": "2026-10-28",
+      "in_published_yml": true,
+      "yml_reason": "Включён в опубликованный фид",
+      "warranty_months": 12,
+      "documents": [
+        "https://helionyx.pro/documents/un38-3/batmop2.pdf"
+      ],
+      "document_status": "UN38.3 привязан к модели",
+      "review_notes": []
+    },
+    {
+      "slug": "mop2-lite",
+      "sku": "BATMOP2LITE3200",
+      "name": "Аккумулятор для Xiaomi Vacuum-Mop 2 Lite",
+      "url": "https://helionyx.pro/products/mop2-lite/",
+      "image": "https://helionyx.pro/assets/products/mop2-lite/01.webp",
+      "price_rub": 2090,
+      "catalog_status": "В наличии на сайте",
+      "stock_quantity": null,
+      "stock_verified_on": null,
+      "historical_stock_date": "2026-10-29",
+      "in_published_yml": false,
+      "yml_reason": "Есть цена в каталоге, отсутствует в действующем YML; требуется сверка остатков",
+      "warranty_months": 12,
+      "documents": [
+        "https://helionyx.pro/documents/un38-3/batmop2lite.pdf"
+      ],
+      "document_status": "UN38.3 привязан к модели",
+      "review_notes": []
+    },
+    {
+      "slug": "roborock-6400",
+      "sku": "BATRO6500",
+      "name": "Аккумулятор для Roborock S5 / S6 / S7, 6400 мАч",
+      "url": "https://helionyx.pro/products/roborock-6400/",
+      "image": "https://helionyx.pro/assets/products/roborock-6400/01.webp",
+      "price_rub": 2990,
+      "catalog_status": "В наличии на сайте",
+      "stock_quantity": null,
+      "stock_verified_on": null,
+      "historical_stock_date": "2026-10-28",
+      "in_published_yml": true,
+      "yml_reason": "Включён в опубликованный фид",
+      "warranty_months": 12,
+      "documents": [
+        "https://helionyx.pro/documents/un38-3/batro6500.pdf"
+      ],
+      "document_status": "UN38.3 привязан к модели",
+      "review_notes": []
+    },
+    {
+      "slug": "samsung-jet60",
+      "sku": "BATJET60",
+      "name": "Аккумулятор для Samsung Jet 60",
+      "url": "https://helionyx.pro/products/samsung-jet60/",
+      "image": "https://helionyx.pro/assets/products/samsung-jet60/01.webp",
+      "price_rub": 4490,
+      "catalog_status": "В наличии на сайте",
+      "stock_quantity": null,
+      "stock_verified_on": null,
+      "historical_stock_date": "2026-10-28",
+      "in_published_yml": true,
+      "yml_reason": "Включён в опубликованный фид",
+      "warranty_months": 12,
+      "documents": [
+        "https://helionyx.pro/documents/un38-3/batjet60.pdf"
+      ],
+      "document_status": "UN38.3 привязан к модели",
+      "review_notes": [
+        "На изображении 6 месяцев, в HTML 12 месяцев гарантии. Нужно подтверждение владельца."
+      ]
+    },
+    {
+      "slug": "samsung-jet70",
+      "sku": "BATJET70",
+      "name": "Аккумулятор VCA-SBT90E для Samsung Jet 70 / 90E",
+      "url": "https://helionyx.pro/products/samsung-jet70/",
+      "image": "https://helionyx.pro/assets/products/samsung-jet70/01.webp",
+      "price_rub": 4490,
+      "catalog_status": "В наличии на сайте",
+      "stock_quantity": null,
+      "stock_verified_on": null,
+      "historical_stock_date": "2026-10-28",
+      "in_published_yml": true,
+      "yml_reason": "Включён в опубликованный фид",
+      "warranty_months": 12,
+      "documents": [
+        "https://helionyx.pro/documents/un38-3/batjet70.pdf"
+      ],
+      "document_status": "UN38.3 привязан к модели",
+      "review_notes": []
+    },
+    {
+      "slug": "samsung-jet90",
+      "sku": "BATJET90",
+      "name": "Аккумулятор VCA-SBT90 для Samsung Jet 75 / 90",
+      "url": "https://helionyx.pro/products/samsung-jet90/",
+      "image": "https://helionyx.pro/assets/products/samsung-jet90/01.webp",
+      "price_rub": 4790,
+      "catalog_status": "В наличии на сайте",
+      "stock_quantity": null,
+      "stock_verified_on": null,
+      "historical_stock_date": "2026-10-28",
+      "in_published_yml": true,
+      "yml_reason": "Включён в опубликованный фид",
+      "warranty_months": 12,
+      "documents": [
+        "https://helionyx.pro/documents/un38-3/batjet90.pdf"
+      ],
+      "document_status": "UN38.3 привязан к модели",
+      "review_notes": []
+    },
+    {
+      "slug": "xiaomi-1c-5200",
+      "sku": "BAT1C5200",
+      "name": "Аккумулятор для Xiaomi Vacuum-Mop 1C, 5200 мАч",
+      "url": "https://helionyx.pro/products/xiaomi-1c-5200/",
+      "image": "https://helionyx.pro/assets/products/xiaomi-1c-5200/01.webp",
+      "price_rub": 2790,
+      "catalog_status": "В наличии на сайте",
+      "stock_quantity": null,
+      "stock_verified_on": null,
+      "historical_stock_date": "2026-10-28",
+      "in_published_yml": true,
+      "yml_reason": "Включён в опубликованный фид",
+      "warranty_months": 12,
+      "documents": [
+        "https://helionyx.pro/documents/un38-3/bat1c5200.pdf"
+      ],
+      "document_status": "UN38.3 привязан к модели",
+      "review_notes": []
+    },
+    {
+      "slug": "xiaomi-1c-6400",
+      "sku": "BAT1C6500",
+      "name": "Аккумулятор для Xiaomi Vacuum-Mop 1C, 6400 мАч",
+      "url": "https://helionyx.pro/products/xiaomi-1c-6400/",
+      "image": "https://helionyx.pro/assets/products/xiaomi-1c-6400/01.webp",
+      "price_rub": 2990,
+      "catalog_status": "В наличии на сайте",
+      "stock_quantity": null,
+      "stock_verified_on": null,
+      "historical_stock_date": "2026-10-28",
+      "in_published_yml": true,
+      "yml_reason": "Включён в опубликованный фид",
+      "warranty_months": 12,
+      "documents": [
+        "https://helionyx.pro/documents/un38-3/bat1c6500.pdf"
+      ],
+      "document_status": "UN38.3 привязан к модели",
+      "review_notes": []
+    },
+    {
+      "slug": "xiaomi-g1",
+      "sku": "BATG1_3200",
+      "name": "Аккумулятор для Xiaomi Vacuum-Mop Essential G1",
+      "url": "https://helionyx.pro/products/xiaomi-g1/",
+      "image": "https://helionyx.pro/assets/products/xiaomi-g1/01.webp",
+      "price_rub": 2090,
+      "catalog_status": "В наличии на сайте",
+      "stock_quantity": null,
+      "stock_verified_on": null,
+      "historical_stock_date": "2026-10-28",
+      "in_published_yml": true,
+      "yml_reason": "Включён в опубликованный фид",
+      "warranty_months": 12,
+      "documents": [
+        "https://helionyx.pro/documents/un38-3/bat1g3200.pdf"
+      ],
+      "document_status": "UN38.3 привязан к модели",
+      "review_notes": []
+    },
+    {
+      "slug": "xiaomi-mopp-3200",
+      "sku": "BATMOPP3200",
+      "name": "Аккумулятор для Xiaomi Vacuum-Mop P / 2S / S10 / S12",
+      "url": "https://helionyx.pro/products/xiaomi-mopp-3200/",
+      "image": "https://helionyx.pro/assets/products/xiaomi-mopp-3200/01.webp",
+      "price_rub": 2290,
+      "catalog_status": "В наличии на сайте",
+      "stock_quantity": null,
+      "stock_verified_on": null,
+      "historical_stock_date": "2026-10-29",
+      "in_published_yml": false,
+      "yml_reason": "Есть цена в каталоге, отсутствует в действующем YML; требуется сверка остатков",
+      "warranty_months": 12,
+      "documents": [
+        "https://helionyx.pro/documents/un38-3/batmopp.pdf"
+      ],
+      "document_status": "UN38.3 привязан к модели",
+      "review_notes": []
+    }
+  ]
+}
