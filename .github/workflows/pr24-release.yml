@@ -1,0 +1,69 @@
+name: PR24 release safety
+on:
+  push:
+    branches: [ops/pr24-release]
+    paths: [.github/workflows/pr24-release.yml]
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: helionyx-pr24-release-control
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RELEASE_PHASE: snapshot
+      RELEASE_SHA: 85498ace411b0c86414e6e33ba667effa813dd90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare standard SSH access
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
+          chmod 600 "$HOME/.ssh/id_ed25519"
+          ssh-keyscan -H "$VPS_HOST" >> "$HOME/.ssh/known_hosts"
+      - name: Snapshot or verify protected production state
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          ssh "$VPS_USER@$VPS_HOST" "python3 - ${{ env.RELEASE_PHASE == 'snapshot' && 'snapshot' || env.RELEASE_PHASE == 'rollback' && 'rollback' || 'verify' }}" < deploy/pr24-release-safety.py
+      - name: Dispatch and monitor standard static deploy
+        id: standard
+        if: env.RELEASE_PHASE == 'deploy'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const {owner, repo} = context.repo;
+            const expected = process.env.RELEASE_SHA;
+            const main = await github.rest.repos.getBranch({owner, repo, branch: 'main'});
+            if (main.data.commit.sha !== expected) throw new Error('main changed; refusing deploy');
+            const prior = await github.rest.actions.listWorkflowRuns({owner, repo, workflow_id:'deploy.yml', per_page:1});
+            const previousId = prior.data.workflow_runs[0]?.id || 0;
+            await github.rest.actions.createWorkflowDispatch({owner,repo,workflow_id:'deploy.yml',ref:'main',inputs:{deploy_api:'false'}});
+            let run;
+            for (let attempt=0; attempt<140; attempt++) {
+              await new Promise(resolve=>setTimeout(resolve,5000));
+              const result = await github.rest.actions.listWorkflowRuns({owner,repo,workflow_id:'deploy.yml',per_page:10});
+              run=result.data.workflow_runs.find(r=>r.id>previousId && r.event==='workflow_dispatch' && r.head_sha===expected);
+              if (run?.status==='completed') break;
+            }
+            if (!run || run.status!=='completed' || run.conclusion!=='success') throw new Error('Standard deployment did not succeed');
+            core.info('Standard deployment succeeded: '+run.html_url);
+      - name: Verify unchanged API, database and services
+        if: env.RELEASE_PHASE == 'deploy'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: ssh "$VPS_USER@$VPS_HOST" "python3 - verify" < deploy/pr24-release-safety.py
+      - name: Restore static snapshot on deployment failure
+        if: failure() && env.RELEASE_PHASE == 'deploy' && steps.standard.outcome != 'skipped'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: ssh "$VPS_USER@$VPS_HOST" "python3 - rollback" < deploy/pr24-release-safety.py
