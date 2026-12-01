@@ -146,9 +146,42 @@ def rollback():
     verify()
 
 
+
+def inspect_feeds():
+    import xml.etree.ElementTree as ET
+    import re
+    result = []
+    for suffix in ('*.xml', '*.yml', '*.jsonl', '*.csv', '*.tsv'):
+        for path in SITE.rglob(suffix):
+            relative = path.relative_to(SITE)
+            if any(part.startswith('.') for part in relative.parts) or path.is_symlink():
+                continue
+            if path.stat().st_size > 5000000:
+                continue
+            entry = {'path': '/' + relative.as_posix()}
+            try:
+                text = path.read_text(encoding='utf-8-sig')
+                if suffix in ('*.xml', '*.yml'):
+                    tree = ET.fromstring(text)
+                    if tree.tag != 'yml_catalog':
+                        continue
+                    entry['generated'] = tree.get('date')
+                    entry['offers'] = [{'id': o.get('id'), 'available': o.get('available'), 'price': o.findtext('price'), 'url': o.findtext('url'), 'images': len(o.findall('picture'))} for o in tree.findall('.//offer')]
+                elif suffix == '*.jsonl':
+                    rows = [json.loads(line) for line in text.splitlines() if line.strip()]
+                    entry['rows'] = len(rows)
+                    entry['ids'] = [row.get('item_id') for row in rows]
+                else:
+                    entry['lines'] = len(text.splitlines())
+                result.append(entry)
+            except (ValueError, ET.ParseError, UnicodeError):
+                entry['parse_error'] = True
+                result.append(entry)
+    print('PUBLIC_FEED_AUDIT: ' + json.dumps(result, ensure_ascii=True))
+
 if __name__ == '__main__':
     os.umask(0o077)
     if BACKUP.exists() and (BACKUP.is_symlink() or BACKUP.stat().st_uid != os.geteuid()):
         raise RuntimeError('Unexpected backup owner')
     BACKUP.mkdir(mode=0o700, exist_ok=True)
-    {'snapshot': snapshot, 'verify': verify, 'rollback': rollback}[sys.argv[1]]()
+    {'snapshot': snapshot, 'verify': verify, 'rollback': rollback, 'inspect': inspect_feeds}[sys.argv[1]]()

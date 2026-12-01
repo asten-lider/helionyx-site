@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      RELEASE_PHASE: deploy
-      RELEASE_SHA: 1ffd8d591eb6f2b9768981bf9d789f5456de5b45
+      RELEASE_PHASE: verify
+      RELEASE_SHA: fcfddba70c03f06748141cf1eadd0035d97426d8
     steps:
       - uses: actions/checkout@v4
       - name: Prepare standard SSH access
@@ -67,3 +67,9 @@ jobs:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
         run: ssh "$VPS_USER@$VPS_HOST" "python3 - rollback" < deploy/pr22-release-safety.py
+      - name: Read-only public feed inventory
+        if: env.RELEASE_PHASE == 'verify'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: ssh "$VPS_USER@$VPS_HOST" "python3 - inspect" < deploy/pr22-release-safety.py
