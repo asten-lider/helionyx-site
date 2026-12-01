@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      RELEASE_PHASE: snapshot
-      RELEASE_SHA: fcfddba70c03f06748141cf1eadd0035d97426d8
+      RELEASE_PHASE: deploy
+      RELEASE_SHA: 1ffd8d591eb6f2b9768981bf9d789f5456de5b45
     steps:
       - uses: actions/checkout@v4
       - name: Prepare standard SSH access
