@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Калькулятор А·ч и мА·ч в Вт·ч | HELIONYX</title><meta name="description" content="Перевод ёмкости в энергию с учётом номинального напряжения и сравнение двух аккумуляторов. Формулы, примеры и ограничения.">
+<link rel="canonical" href="https://helionyx.pro/tools/energy/"><meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/knowledge.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Калькулятор А·ч и мА·ч в Вт·ч", "url": "https://helionyx.pro/tools/energy/", "inLanguage": "ru-RU"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "HELIONYX", "item": "https://helionyx.pro/"}, {"@type": "ListItem", "position": 2, "name": "Калькуляторы", "item": "https://helionyx.pro/tools/"}, {"@type": "ListItem", "position": 3, "name": "Калькулятор А·ч и мА·ч в Вт·ч", "item": "https://helionyx.pro/tools/energy/"}]}</script>
+  <script defer src="/assets/consent.js" data-helionyx-consent></script>
+<link rel="stylesheet" href="/assets/calculators.css"></head><body class="knowledge-page"><header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/">
+          <img src="/assets/brand/helionyx-wordmark.png" alt="HELIONYX">
+        </a>
+        <nav class="main-nav" aria-label="Главное меню">
+          <a href="/catalog/">Каталог</a>
+          <a href="/#selection">Подбор аккумулятора</a>
+          <a href="/articles/">Полезные статьи</a>
+          <a href="/contacts/">Контакты</a>
+        <a href="/tools/">Калькуляторы</a></nav>
+        <div class="header-actions">
+          <a class="header-phone" href="tel:+79081445933">+7 908 144-59-33</a>
+          <button class="cart-button" type="button" data-open-cart aria-label="Открыть корзину">
+            Корзина <span data-cart-count>0</span>
+          </button>
+          <button class="menu-button" type="button" data-menu aria-label="Открыть меню">☰</button>
+        </div>
+      </div>
+    </header><main>
+<section class="section"><div class="container"><p><a href="/">Главная</a> / Калькулятор А·ч и мА·ч в Вт·ч</p><h1>Калькулятор А·ч и мА·ч в Вт·ч</h1><p>Перевод ёмкости в энергию с учётом номинального напряжения и сравнение двух аккумуляторов. Формулы, примеры и ограничения.</p><nav class="tool-pills" aria-label="Инструменты"><a href="/tools/">Все инструменты</a><a href="/tools/autonomy/">Автономность</a><a href="/tools/energy/">Энергия</a><a href="/tools/solar/">Солнечная зарядка</a></nav><div class="tool-layout"><form class="tool-card" data-calculator="energy"><h2>Сравнение двух батарей</h2><fieldset><legend>Аккумулятор A</legend><div class="tool-fields"><label class="tool-field">Номинальное напряжение A, В<input type="number" inputmode="decimal" name="voltageA" value="12.8" min="0.001" max="1000" step="any" required></label><label class="tool-field">Ёмкость A<input type="number" inputmode="decimal" name="capacityA" value="100" min="0" max="1000000000" step="any" required></label><label class="tool-field">Единица A<select name="unitA" id="unitA"><option value="Ah">А·ч</option><option value="mAh">мА·ч</option></select></label></div></fieldset><fieldset><legend>Аккумулятор B</legend><div class="tool-fields"><label class="tool-field">Номинальное напряжение B, В<input type="number" inputmode="decimal" name="voltageB" value="14.4" min="0.001" max="1000" step="any" required></label><label class="tool-field">Ёмкость B<input type="number" inputmode="decimal" name="capacityB" value="5200" min="0" max="1000000000" step="any" required></label><label class="tool-field">Единица B<select name="unitB" id="unitB"><option value="mAh">мА·ч</option><option value="Ah">А·ч</option></select></label></div></fieldset><div class="tool-actions"><button class="btn btn-primary" type="submit" disabled>Рассчитать</button></div><noscript><p>Для интерактивного расчёта включите JavaScript. Формулы и примеры приведены ниже.</p></noscript><p class="tool-muted">Ввод остаётся в вашем браузере. Аналитика после согласия получает только тип инструмента и факт расчёта.</p><p id="calculation-error" class="tool-error" role="alert" hidden></p></form><aside class="tool-card tool-result" id="calculation-placeholder"><h2>Как пользоваться</h2><p class="tool-flow">Напряжение × ёмкость = энергия</p><p>Введите номинальное напряжение, ёмкость и её единицу для каждой батареи. Полосы результата сравнят номинальную энергию; нулевая энергия не делится на другую батарею.</p><p class="tool-muted">Все результаты ориентировочные. Значения примеров — допущения, не испытания батареи или ваших приборов.</p></aside><section class="tool-card tool-result" id="calculation-result" aria-live="polite" tabindex="-1" hidden><h2>Ориентировочный результат</h2><p>Энергия A</p><p class="tool-kpi" id="result-main">—</p><div class="tool-meter" aria-hidden="true"><span id="energy-bar-a"></span></div><p>Энергия B</p><p class="tool-kpi" id="result-second">—</p><div class="tool-meter" aria-hidden="true"><span id="energy-bar-b"></span></div><p id="result-ratio"></p><p class="tool-muted">Сравнивается номинальная энергия. Результат не означает взаимозаменяемость батарей или одинаковое время работы.</p></section></div><section class="tool-copy"><h2>Почему напряжение обязательно</h2><p>А·ч и мА·ч описывают электрический заряд, Вт·ч — энергию. 1000 мА·ч = 1 А·ч. Для предварительного сравнения используйте номинальное напряжение: <strong>Вт·ч = В × А·ч = В × мА·ч / 1000</strong>.</p><p>Например, 14,4 В × 5200 мА·ч / 1000 = 74,88 Вт·ч. У батареи 12,8 В × 100 А·ч — 1280 Вт·ч. Эти цифры рассчитаны по номиналам: фактически отданная энергия зависит от разряда, температуры, тока и порога отключения.</p><h2>Что сравнение не проверяет</h2><p>Совпадение Вт·ч не означает совместимость корпуса, разъёма, электроники или зарядного устройства. Для пылесоса сначала сверяйте полную модель и маркировку в <a href="/compatibility/">справочнике совместимости</a>. Для автономного питания отдельно оцените ток BMS и режим инвертора.</p><p><a href="/articles/volty-ampery-mah-i-wh-prostymi-slovami/">Подробнее о вольтах, амперах и энергии</a> · <a href="/tools/autonomy/">Перейти к времени работы</a></p></section></div></section>
+</main><footer class="site-footer">
+      <div class="container footer-grid">
+        <div>
+          <img class="footer-logo" src="/assets/brand/helionyx-wordmark.png" alt="HELIONYX">
+          <p>Аккумуляторы для роботов-пылесосов и вертикальных пылесосов. Поможем проверить совместимость до заказа.</p>
+        </div>
+        <div>
+          <h3>Связаться</h3>
+          <a href="tel:+79081445933">+7 908 144-59-33</a>
+          <a href="tel:+79081391892">+7 908 139-18-92</a>
+          <a href="mailto:shvevgen@yandex.ru">shvevgen@yandex.ru</a>
+        </div>
+        <div>
+          <h3>Покупателям</h3><a href="/tools/">Калькуляторы</a><a href="/lab/">Методика измерений</a><a href="/compatibility/">Совместимость и маркировки</a><a href="/about/">О бренде HELIONYX</a><a href="/documents/">Документы и испытания</a>
+          <a href="/catalog/">Каталог</a><a href="/articles/">Полезные статьи</a>
+          <a href="/contacts/">Оплата и доставка</a>
+          <a href="/privacy/">Политика конфиденциальности</a>
+        </div>
+        <div>
+          <h3>Продавец</h3>
+          <p>ИП Швырев Евгений Александрович<br>ИНН 366109068798<br>ОГРНИП 321366800006623</p>
+        </div>
+      </div>
+      <div class="container footer-bottom">© 2026 HELIONYX. Товарный знак зарегистрирован.</div>
+    </footer><div class="cart-overlay" data-cart-overlay></div>
+    <aside class="cart-drawer" data-cart-drawer aria-label="Корзина" aria-hidden="true">
+      <div class="cart-drawer__header">
+        <h2>Ваш заказ</h2>
+        <button type="button" data-close-cart aria-label="Закрыть">×</button>
+      </div>
+      <div class="cart-items" data-cart-items></div>
+      <div class="cart-empty" data-cart-empty>Корзина пока пуста</div>
+      <div class="cart-total"><span>Товары</span><strong data-cart-total>0 ₽</strong></div>
+      <p class="cart-note">На следующем шаге выберите город и способ доставки СДЭК. Итоговая сумма появится до оплаты.</p>
+      <a class="button button--wide" href="/checkout/" data-checkout-whatsapp>Перейти к оформлению</a>
+    </aside><script src="/assets/products.js"></script><script src="/assets/site.js"></script><script defer src="/assets/calculator-math.js"></script><script defer src="/assets/calculators.js"></script></body></html>

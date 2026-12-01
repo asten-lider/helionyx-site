@@ -9,6 +9,8 @@ on:
       - 'tools/build-compatibility-page.py'
       - 'deploy/helionyx-batteries-*.json'
       - 'tests/test_seo_stage2.py'
+      - 'tests/test_stage3.py'
+      - 'tests/test_calculators.cjs'
       - 'tools/audit-public-seo.py'
       - 'tests/test_search_normalize.cjs'
       - 'tests/test_public_seo.py'
@@ -34,5 +36,7 @@ jobs:
       - run: python3 -m unittest discover -s tests -p 'test_seo_stage2.py' -v
       - run: node tests/test_search_normalize.cjs
       - run: node tests/test_analytics.cjs
+      - run: node tests/test_calculators.cjs
+      - run: python3 -m unittest discover -s tests -p 'test_stage3.py' -v
       - run: python3 -m unittest discover -s tests -p 'test_analytics_install.py' -v
       - run: python3 tools/audit-public-seo.py

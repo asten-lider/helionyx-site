@@ -55,3 +55,25 @@ for(const p of products){const detail=setup('granted',{pathname:'/products/'+p.s
 console.log('Analytics consent, idempotence, ecommerce, withdrawal and PII allowlist: PASS');
 
 for(const route of ["/about/","/compatibility/","/documents/"]){const t=setup("granted",{pathname:route});assert.equal(t.context.window.ym.a[0][2].url,"https://helionyx.pro"+route);assert.equal(setup(null,{pathname:route}).scripts.length,0);}
+for(const calculator of ['autonomy','energy','solar']){
+ for(const consent of [null,'denied']){
+  const t=setup(consent,{pathname:'/tools/'+calculator+'/'});t.api.goal('calculator_calculate',{calculator});assert.equal(t.scripts.length,0);assert.equal(t.context.window.dataLayer,undefined);
+ }
+ const t=setup(null,{pathname:'/tools/'+calculator+'/'});t.banner.querySelector('[data-analytics-accept]').handlers.click();
+ assert.equal(t.scripts.length,1);assert.equal(t.context.window.dataLayer.filter(e=>e.event==='calculator_open').length,1);
+ t.banner.querySelector('[data-analytics-accept]').handlers.click();assert.equal(t.context.window.dataLayer.filter(e=>e.event==='calculator_open').length,1);
+ t.api.goal('calculator_calculate',{calculator,voltage:12.8,query:'private@example.org',name:'Private'});
+ t.api.goal('calculator_product_click',{calculator,slug:'batlfp12100',phone:'79999999999'});
+ assert.equal(t.context.window.dataLayer.at(-1).slug,'batlfp12100');
+ assert.ok(!JSON.stringify(t.context.window.dataLayer).includes('private@example.org'));
+ const hit=(href)=>t.events.click({target:{closest:()=>({getAttribute:()=>href})}});
+ hit('/products/batlfp12100/?email=private@example.org');assert.equal(t.context.window.dataLayer.at(-1).event,'calculator_product_click');
+ const count=t.context.window.dataLayer.length;hit('https://example.org/products/batlfp12100/');hit('/products/private-person/');assert.equal(t.context.window.dataLayer.length,count);
+}
+for(const route of ['/documents/','/documents/un38-3/','/documents/trademark-1240309/']){
+ const t=setup('granted',{pathname:route});assert.equal(t.context.window.dataLayer[0].event,'document_view');assert.equal(t.scripts.length,1);
+}
+const doc=setup('granted',{pathname:'/documents/un38-3/'});doc.events.click({target:{closest:()=>({getAttribute:()=>'/documents/un38-3/batdysv7.pdf'})}});assert.equal(doc.context.window.dataLayer.at(-1).document,'pdf');
+const article=setup('granted',{pathname:'/articles/skolko-rabotaet-lifepo4-100ah/'});article.events.click({target:{closest:()=>({getAttribute:()=>'/products/batlfp12100/'})}});assert.equal(article.context.window.dataLayer.at(-1).event,'article_product_click');assert.equal(article.context.window.dataLayer.at(-1).slug,'batlfp12100');
+article.api.goal('calculator_calculate',{calculator:'private@example.org',document:'Secret',slug:'Unknown',email:'Secret'});assert.equal(JSON.stringify(article.context.window.dataLayer.at(-1)),JSON.stringify({event:'calculator_calculate'}));
+console.log('Stage3 analytics: consent-late open once, calculator/document/article events, fixed enums and LFP IDs PASS');

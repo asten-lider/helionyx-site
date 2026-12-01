@@ -3,14 +3,15 @@
   if (window.HELIONYX_ANALYTICS) return;
   const ID = 111263691, KEY = "helionyx-analytics-consent-v1";
   let choice = null, started = false, viewed = false, banner;
-  const goals = new Set(["battery_search", "search_success", "search_empty", "begin_checkout", "shipping_selected", "payment_redirect", "phone_click", "whatsapp_click", "article_product_click"]);
+  const goals = new Set(["battery_search", "search_success", "search_empty", "begin_checkout", "shipping_selected", "payment_redirect", "phone_click", "whatsapp_click", "article_product_click", "calculator_open", "calculator_calculate", "calculator_product_click", "document_view"]);
+  const calculators = new Set(["autonomy", "energy", "solar"]);
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
     if (s?.version === 1 && ["granted", "denied"].includes(s.value) && Number.isFinite(s.time) && s.time <= Date.now() && Date.now() - s.time < 180 * 86400000) choice = s.value;
   } catch (_) {}
   function safePath() {
     const p = location.pathname;
-    return /^\/(?:index\.html)?$/.test(p) ? "/" : /^\/(?:catalog|products|articles|akkumulyatory|contacts|privacy|returns|documents|checkout|payment-result|about|compatibility)(?:\/[a-z0-9-]+)*\/$/.test(p) ? p : "/";
+    return /^\/(?:index\.html)?$/.test(p) ? "/" : /^\/(?:catalog|products|articles|akkumulyatory|contacts|privacy|returns|documents|checkout|payment-result|about|compatibility|tools|lab)(?:\/[a-z0-9-]+)*\/$/.test(p) ? p : "/";
   }
   function product(slug, quantity) {
     const p = (window.HELIONYX_PRODUCTS || []).find(p => p.slug === slug);
@@ -27,7 +28,9 @@
     if (Number.isInteger(params?.count)) clean.count = Math.max(0, Math.min(19, params.count));
     const method = { "pvz": "pvz", "courier": "courier", "cdek-pvz": "pvz", "cdek-courier": "courier" }[params?.method];
     if (method) clean.method = method;
-    if (product(params?.slug, 1)) clean.slug = params.slug;
+    if (product(params?.slug, 1) || ["batlfp12100", "batlfp12100h"].includes(params?.slug)) clean.slug = params.slug;
+    if (calculators.has(params?.calculator)) clean.calculator = params.calculator;
+    if (["overview", "un38-3", "trademark", "pdf"].includes(params?.document)) clean.document = params.document;
     window.dataLayer.push({ event: name, ...clean });
     window.ym(ID, "reachGoal", name, clean);
   }
@@ -61,6 +64,10 @@
     }
     detail();
     if (safePath() === "/checkout/") goal("begin_checkout");
+    const calculator = /^\/tools\/(autonomy|energy|solar)\/$/.exec(safePath())?.[1];
+    if (calculator) goal("calculator_open", { calculator });
+    const doc = { "/documents/": "overview", "/documents/un38-3/": "un38-3", "/documents/trademark-1240309/": "trademark" }[safePath()];
+    if (doc) goal("document_view", { document: doc });
   }
   function choose(value) {
     choice = value;
@@ -97,6 +104,14 @@
       const href = link.getAttribute("href");
       if (href.startsWith("tel:")) goal("phone_click");
       else if (/^https:\/\/(?:wa\.me|api\.whatsapp\.com)\//.test(href)) goal("whatsapp_click");
+      else if (safePath().startsWith("/documents/")) {
+        const target = new URL(href, location.href);
+        if (target.origin === location.origin && /^\/documents\/(?:un38-3|trademark-1240309)\/[a-z0-9-]+\.pdf$/.test(target.pathname)) goal("document_view", { document: "pdf" });
+      }
+      else if (/^\/tools\/(autonomy|energy|solar)\/$/.test(safePath())) {
+        const target = new URL(href, location.href), slug = /^\/products\/([a-z0-9-]+)\/$/.exec(target.pathname)?.[1];
+        if (target.origin === location.origin && (product(slug, 1) || ["batlfp12100", "batlfp12100h"].includes(slug))) goal("calculator_product_click", { calculator: safePath().split("/")[2], slug });
+      }
       else if (safePath().startsWith("/articles/")) {
         const target = new URL(href, location.href), slug = /^\/products\/([a-z0-9-]+)\/$/.exec(target.pathname)?.[1];
         if (target.origin === location.origin && slug) goal("article_product_click", { slug: slug });
