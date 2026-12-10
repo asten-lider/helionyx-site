@@ -1,0 +1,44 @@
+name: Check paid order watchdog
+on:
+  pull_request:
+    paths:
+      - 'tools/paid-order-watchdog.py'
+      - '.github/workflows/paid-order-watchdog.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Python
+        run: python3 -m py_compile tools/paid-order-watchdog.py
+      - name: Validate read-only order scanning, retry and acknowledgment
+        run: |
+          python3 - <<'PY'
+          import importlib.util, sqlite3, tempfile, os
+          from pathlib import Path
+          with tempfile.TemporaryDirectory() as temp:
+              db=Path(temp)/'orders.sqlite3'
+              with sqlite3.connect(db) as c:
+                  c.execute('CREATE TABLE orders(id TEXT, created_at TEXT, amount INTEGER, status TEXT)')
+                  c.execute("INSERT INTO orders VALUES('HNX-20261205-C785A7825DF0','2026-12-05T19:05:25Z',3500,'paid')")
+                  c.execute("INSERT INTO orders VALUES('HNX-20261205-AB123456','2026-12-05T19:30:00Z',5100,'canceled')")
+              spec=importlib.util.spec_from_file_location('watchdog','tools/paid-order-watchdog.py')
+              mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
+              mod.DB=db;mod.STATE=Path(temp)/'state.json'
+              sent=[]
+              mod.telegram=lambda msg:sent.append(msg)
+              mod.main()
+              assert len(sent)==1 and 'C785A7825DF0' in sent[0]
+              mod.main()
+              assert len(sent)==1
+              import sys
+              sys.argv=['watchdog','--ack','HNX-20261205-C785A7825DF0']
+              mod.main()
+              sys.argv=['watchdog']
+              mod.main()
+              assert len(sent)==1
+              print('PASS: canceled ignored, paid notified, no duplicate within hour, acknowledged silence')
+          PY
