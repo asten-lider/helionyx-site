@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 import base64
 import hmac
+import http.client
+import socket
 import ipaddress
 import json
 import math
@@ -11,6 +13,7 @@ import threading
 import time
 import uuid
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 from collections import defaultdict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.error import HTTPError, URLError
@@ -51,6 +54,11 @@ PAYMENTS_READY = bool(
     and YOOKASSA_RECEIPTS_ENABLED
     and DB_PATH
 )
+
+TELEGRAM_BOT_TOKEN = os.environ.get("HELIONYX_TELEGRAM_BOT_TOKEN", "").strip()
+TELEGRAM_CHAT_ID = os.environ.get("HELIONYX_TELEGRAM_CHAT_ID", "").strip()
+TELEGRAM_API_IP = os.environ.get("HELIONYX_TELEGRAM_API_IP", "").strip()
+_notification_lock = threading.Lock()
 
 PRODUCTS = {
     "dyson-v7": ("Аккумулятор для Dyson V7 / SV11", 3190),
@@ -571,6 +579,26 @@ def db_connect():
     for column_name in ("cdek_uuid", "cdek_number", "cdek_status", "cdek_error", "cdek_created_at"):
         if column_name not in columns:
             connection.execute("ALTER TABLE orders ADD COLUMN %s TEXT" % column_name)
+    for name in ("paid_at", "shipping_checked_at", "shipping_handoff_at"):
+        if name not in columns:
+            try:
+                connection.execute("ALTER TABLE orders ADD COLUMN " + name + " TEXT")
+            except sqlite3.OperationalError:
+                if name not in {row["name"] for row in connection.execute("PRAGMA table_info(orders)")}:
+                    raise
+    connection.execute("""CREATE TABLE IF NOT EXISTS order_notifications (
+        order_id TEXT PRIMARY KEY,
+        sent_at TEXT,
+        attempts INTEGER NOT NULL DEFAULT 0,
+        next_attempt_at REAL NOT NULL DEFAULT 0
+    )""")
+    notification_columns = {row["name"] for row in connection.execute(
+        "PRAGMA table_info(order_notifications)"
+    )}
+    if "attempts" not in notification_columns:
+        connection.execute("ALTER TABLE order_notifications ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0")
+    if "next_attempt_at" not in notification_columns:
+        connection.execute("ALTER TABLE order_notifications ADD COLUMN next_attempt_at REAL NOT NULL DEFAULT 0")
     connection.commit()
     try:
         os.chmod(DB_PATH, 0o600)
@@ -747,6 +775,62 @@ def cdek_result(row):
     }
 
 
+def refresh_cdek_shipment(order_id):
+    """Look up an existing shipment. Only the documented missing-order code means absent."""
+    row = get_order_details(order_id)
+    if not row:
+        raise ApiError("Заказ не найден", 404)
+    suffix = "/" + row["cdek_uuid"] if row["cdek_uuid"] else "?" + urlencode({"im_number": order_id})
+    request = Request(CDEK_API + "/v2/orders" + suffix,
+                      headers={"Authorization": "Bearer " + get_token(), "Accept": "application/json"})
+    try:
+        with urlopen(request, timeout=15) as response:
+            data = json.load(response)
+    except HTTPError as error:
+        if error.code not in (400, 404) or row["cdek_uuid"]:
+            raise ApiError("Не удалось однозначно проверить отправление", 502) from None
+        data = json.load(error)
+        codes = {item.get("code") for req in data.get("requests", []) for item in req.get("errors", [])}
+        if not data.get("entity") and codes == {"v2_entity_not_found_im_number"}:
+            return False
+        raise ApiError("Не удалось однозначно проверить отправление", 502) from None
+    entity = data.get("entity") or {}
+    if any(entry.get("errors") for entry in data.get("requests",[])):
+        raise ApiError("СДЭК вернул ошибки проверки отправления", 502)
+    identifier = str(entity.get("uuid") or "")
+    if not identifier or entity.get("number") != order_id or (row["cdek_uuid"] and identifier != row["cdek_uuid"]):
+        raise ApiError("СДЭК вернул несогласованную запись заказа", 502)
+    statuses = entity.get("statuses") or []
+    latest = max(statuses, key=lambda item: item.get("date_time") or "", default={})
+    status = str(latest.get("code") or "accepted").lower()
+    number = entity.get("cdek_number") or None
+    handoff_codes = {"RECEIVED_AT_SHIPMENT_WAREHOUSE", "ACCEPTED_AT_SENDER_WAREHOUSE",
+                     "READY_FOR_SHIPMENT_IN_SENDER_CITY", "TAKEN_BY_COURIER", "DELIVERED"}
+    handoffs = [item["date_time"] for item in statuses
+                if item.get("code") in handoff_codes and item.get("date_time")]
+    now = datetime.now(timezone.utc).isoformat()
+    with db_connect() as conn:
+        result = conn.execute("""UPDATE orders SET cdek_uuid=?, cdek_number=COALESCE(?, cdek_number),
+                      cdek_status=?, cdek_error=NULL, shipping_checked_at=?,
+                      shipping_handoff_at=COALESCE(shipping_handoff_at, ?)
+                      WHERE id=? AND (cdek_uuid IS NULL OR cdek_uuid=?)
+                      AND (cdek_number IS NULL OR ? IS NULL OR cdek_number=?)""",
+                      (identifier, str(number) if number else None, status, now,
+                       min(handoffs) if handoffs else None, order_id, identifier, number, number))
+        if result.rowcount != 1:
+            raise ApiError("Связь отправления изменилась", 409)
+    return True
+
+
+def claim_cdek_creation(order_id):
+    """Durable, single-winner claim shared by webhook, worker, and admin."""
+    with db_connect() as conn:
+        result = conn.execute("""UPDATE orders SET cdek_status='creating', cdek_error=NULL
+                  WHERE id=? AND status='paid' AND cdek_uuid IS NULL AND cdek_number IS NULL
+                  AND COALESCE(cdek_status,'')='' AND COALESCE(cdek_error,'')=''""", (order_id,))
+        return result.rowcount == 1
+
+
 def create_cdek_shipment(order_id):
     if not CDEK_ORDERS_READY:
         raise ApiError("Создание накладных СДЭК ещё не настроено", 503)
@@ -755,10 +839,12 @@ def create_cdek_shipment(order_id):
         row = get_order_details(order_id)
         if not row:
             raise ApiError("Заказ не найден", 404)
-        if row["cdek_uuid"]:
-            return cdek_result(row)
         if row["status"] not in ("paid", "fulfilled"):
             raise ApiError("Накладную можно создать только для оплаченного заказа", 409)
+        if refresh_cdek_shipment(order_id):
+            return cdek_result(get_order_details(order_id))
+        if any(row[key] for key in ("cdek_uuid", "cdek_number", "cdek_status", "cdek_error")):
+            raise ApiError("Предыдущая попытка требует сверки в СДЭК", 409)
 
         details = json.loads(row["details_json"])
         delivery = details.get("delivery") or {}
@@ -780,6 +866,7 @@ def create_cdek_shipment(order_id):
             "number": order_id,
             "tariff_code": 136 if delivery.get("method") == "cdek-pvz" else 137,
             "shipment_point": CDEK_SHIPMENT_POINT,
+            "delivery_recipient_cost": {"value": 0},
             "comment": "Литий-ионный аккумулятор. UN38.3. Только наземная перевозка.",
             # For internet-store orders, omit sender so CDEK uses the
             # contractual sender's legal details instead of a third party.
@@ -808,7 +895,8 @@ def create_cdek_shipment(order_id):
                 "address": delivery["address"],
             }
 
-        save_cdek_state(order_id, "creating")
+        if not claim_cdek_creation(order_id):
+            raise ApiError("Заказ уже обработан или требует сверки", 409)
         try:
             response = cdek_order_request("POST", "/v2/orders", payload)
             entity = response.get("entity") or {}
@@ -827,7 +915,7 @@ def create_cdek_shipment(order_id):
                 cdek_number or None,
             )
         except Exception as error:
-            save_cdek_state(order_id, "error", error_message=str(error)[:500])
+            save_cdek_state(order_id, "uncertain", error_message="Проверить прежнюю заявку в СДЭК")
             raise
 
         return cdek_result(get_order_details(order_id))
@@ -839,7 +927,7 @@ def create_cdek_shipment_safely(order_id):
     try:
         create_cdek_shipment(order_id)
     except Exception as error:
-        print("CDEK order error for %s: %r" % (order_id, error), flush=True)
+        print("CDEK order error for %s: %s" % (order_id, type(error).__name__), flush=True)
 
 
 def yookassa_request(method, path, payload=None, idempotence_key=None):
@@ -980,54 +1068,189 @@ def create_settlement_receipt(order):
     return receipt_id, status
 
 
-def verify_payment(payment_id):
+def deliver_paid_order_notification(order_id):
+    """Attempt a queued message; failures remain queued for retry."""
+    if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
+        return False
+    with _notification_lock:
+        try:
+            with db_connect() as connection:
+                # Prevent two threads delivering the same queued item concurrently.
+                now = time.time()
+                cursor = connection.execute(
+                    """UPDATE order_notifications
+                       SET next_attempt_at = ?
+                       WHERE order_id = ? AND sent_at IS NULL AND next_attempt_at <= ?""",
+                    (now + 30, order_id, now),
+                )
+                connection.commit()
+                if cursor.rowcount != 1:
+                    return False
+            order = get_order_details(order_id)
+            if not order or order["status"] not in ("paid", "fulfilled"):
+                return False
+            details = json.loads(order["details_json"])
+            lines = [
+                "✅ HELIONYX — оплачен заказ",
+                "Номер: " + order_id,
+                "Сумма: " + str(order["amount"]) + " ₽",
+                "Товары:",
+            ]
+            lines.extend(
+                "• " + str(item.get("title", "")) + " × " + str(item.get("quantity", 1))
+                for item in (details.get("items") or [])
+            )
+            lines.append("Проверь заказ в защищённой админке.")
+            payload = urlencode({"chat_id": TELEGRAM_CHAT_ID, "text": "\n".join(lines)}).encode("utf-8")
+            if TELEGRAM_API_IP:
+                # Connect to the explicitly configured IP while preserving
+                # api.telegram.org for TLS certificate verification and SNI.
+                ip = str(ipaddress.ip_address(TELEGRAM_API_IP))
+                connection = http.client.HTTPSConnection("api.telegram.org", timeout=5)
+                def connect_via_ip():
+                    raw = socket.create_connection((ip, 443), timeout=5)
+                    try:
+                        connection.sock = connection._context.wrap_socket(
+                            raw, server_hostname="api.telegram.org"
+                        )
+                    except Exception:
+                        raw.close()
+                        raise
+                connection.connect = connect_via_ip
+                try:
+                    connection.request(
+                        "POST",
+                        "/bot" + TELEGRAM_BOT_TOKEN + "/sendMessage",
+                        body=payload,
+                        headers={"Content-Type": "application/x-www-form-urlencoded"},
+                    )
+                    response = connection.getresponse()
+                    if response.status != 200:
+                        raise ValueError("Telegram API returned HTTP %s" % response.status)
+                    answer = json.loads(response.read())
+                finally:
+                    connection.close()
+            else:
+                request = Request(
+                    "https://api.telegram.org/bot" + TELEGRAM_BOT_TOKEN + "/sendMessage",
+                    data=payload,
+                    method="POST",
+                )
+                with urlopen(request, timeout=5) as response:
+                    answer = json.load(response)
+            if not answer.get("ok"):
+                raise ValueError("Telegram rejected notification")
+            with db_connect() as connection:
+                connection.execute(
+                    """UPDATE order_notifications SET sent_at = ?
+                       WHERE order_id = ? AND sent_at IS NULL""",
+                    (datetime.now(timezone.utc).isoformat(), order_id),
+                )
+                connection.commit()
+            return True
+        except Exception as error:
+            print("Order notification failed for %s: %s" % (order_id, type(error).__name__), flush=True)
+            try:
+                with db_connect() as connection:
+                    connection.execute(
+                        """UPDATE order_notifications
+                           SET attempts = attempts + 1,
+                               next_attempt_at = ?
+                           WHERE order_id = ? AND sent_at IS NULL""",
+                        (time.time() + 60, order_id),
+                    )
+                    connection.commit()
+            except Exception as db_error:
+                print("Notification retry update failed: %s" % type(db_error).__name__, flush=True)
+            return False
+
+
+def notification_worker():
+    while True:
+        try:
+            if TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID and DB_PATH:
+                with db_connect() as connection:
+                    ids = [
+                        row["order_id"] for row in connection.execute(
+                            """SELECT order_id FROM order_notifications
+                               WHERE sent_at IS NULL AND next_attempt_at <= ?
+                               ORDER BY next_attempt_at LIMIT 20""",
+                            (time.time(),),
+                        )
+                    ]
+                for order_id in ids:
+                    deliver_paid_order_notification(order_id)
+        except Exception as error:
+            print("Notification worker failed: %s" % type(error).__name__, flush=True)
+        time.sleep(30)
+
+
+
+def reconcile_payment(payment_id, *, ship=True):
     payment = yookassa_request("GET", "/payments/" + payment_id)
     order_id = str((payment.get("metadata") or {}).get("order_id") or "")
-    if not order_id:
-        raise ApiError("В платеже отсутствует номер заказа")
     order = get_order(order_id)
-    if not order or order["payment_id"] != payment_id:
+    if not order or order["payment_id"] != payment_id or payment.get("id") != payment_id:
         raise ApiError("Платёж не связан с заказом", 400)
-    expected = "%.2f" % order["amount"]
-    actual = str((payment.get("amount") or {}).get("value") or "")
-    if actual != expected:
-        raise ApiError("Сумма платежа не совпадает с заказом", 400)
-    status = str(payment.get("status") or "")
+    amount = payment.get("amount") or {}
+    refund = payment.get("refunded_amount") or {"value": "0", "currency": "RUB"}
+    try:
+        paid = Decimal(str(amount.get("value")))
+        returned = Decimal(str(refund.get("value")))
+        valid = (paid.is_finite() and returned.is_finite() and paid == order["amount"]
+                 and 0 <= returned <= paid)
+    except InvalidOperation:
+        valid = False
+    if not valid or amount.get("currency") != "RUB" or refund.get("currency") != "RUB" or payment.get("test") is not False:
+        raise ApiError("Некорректные реквизиты платежа", 400)
+    status = payment.get("status")
+    if status not in ("succeeded", "canceled", "pending", "waiting_for_capture"):
+        raise ApiError("Неизвестный статус платежа", 400)
     if status == "succeeded" and payment.get("paid") is True:
-        update_order(order_id, "paid", payment_id)
-        # A repeated payment callback must not ship an already refunded order.
-        if get_order(order_id)["status"] == "paid":
+        captured = payment.get("captured_at")
+        try:
+            paid_at = datetime.fromisoformat(captured)
+            if paid_at.tzinfo is None:
+                raise ValueError
+            captured = paid_at.astimezone(timezone.utc).isoformat()
+        except (TypeError, ValueError):
+            raise ApiError("Нет подтверждённого времени оплаты", 400) from None
+        next_status = "refunded" if returned == paid else "partially_refunded" if returned else "paid"
+        with db_connect() as conn:
+            conn.execute("""UPDATE orders SET
+                          status=CASE WHEN status='refunded' THEN status
+                               WHEN status='partially_refunded' AND ?='paid' THEN status
+                               WHEN status='fulfilled' AND ?='paid' THEN status ELSE ? END,
+                          paid_at=COALESCE(paid_at, ?), updated_at=?
+                          WHERE id=? AND payment_id=?""",
+                         (next_status, next_status, next_status, captured,
+                          datetime.now(timezone.utc).isoformat(), order_id, payment_id))
+            conn.execute("""INSERT OR IGNORE INTO order_notifications(order_id,sent_at)
+                            SELECT id,NULL FROM orders WHERE id=? AND status='paid'""",(order_id,))
+        if ship and returned == 0 and get_order(order_id)["status"] == "paid":
             create_cdek_shipment_safely(order_id)
     elif status == "canceled":
-        update_order(order_id, "canceled", payment_id)
-    else:
-        update_order(order_id, "pending", payment_id)
+        with db_connect() as conn:
+            conn.execute("""UPDATE orders SET status='canceled', updated_at=?
+                         WHERE id=? AND payment_id=? AND status IN ('creating_payment','pending','payment_error')""",
+                         (datetime.now(timezone.utc).isoformat(), order_id, payment_id))
     return order_id, status
+
+
+def verify_payment(payment_id):
+    return reconcile_payment(payment_id)
 
 
 def verify_refund(refund_id):
     refund = yookassa_request("GET", "/refunds/" + refund_id)
     payment_id = str(refund.get("payment_id") or "")
-    if not payment_id:
-        raise ApiError("В возврате отсутствует идентификатор платежа")
-
-    order = get_order_by_payment_id(payment_id)
-    if not order:
+    order = get_order_by_payment_id(payment_id) if payment_id else None
+    if not order or refund.get("id") != refund_id:
         raise ApiError("Возврат не связан с заказом", 400)
-
-    status = str(refund.get("status") or "")
-    amount_value = str((refund.get("amount") or {}).get("value") or "")
-    try:
-        refund_amount = int(round(float(amount_value)))
-    except (TypeError, ValueError) as error:
-        raise ApiError("В возврате отсутствует корректная сумма", 400) from error
-    if refund_amount <= 0 or refund_amount > order["amount"]:
-        raise ApiError("Сумма возврата не совпадает с заказом", 400)
-
-    if status == "succeeded":
-        order_status = "refunded" if refund_amount == order["amount"] else "partially_refunded"
-        update_order(order["id"], order_status, payment_id)
-    return order["id"], status
+    if refund.get("status") == "succeeded":
+        # Use the total refunded by YooKassa, not an individual refund webhook.
+        reconcile_payment(payment_id, ship=False)
+    return order["id"], refund.get("status")
 
 
 def admin_authorized(handler):
@@ -1350,6 +1573,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    threading.Thread(target=notification_worker, name="telegram-notifications", daemon=True).start()
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     print("HELIONYX API listening on %s:%s" % (HOST, PORT), flush=True)
     server.serve_forever()

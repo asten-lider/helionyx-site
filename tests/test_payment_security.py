@@ -69,7 +69,8 @@ class PaymentStateTests(unittest.TestCase):
         app.update_order("HNX-20261020-TEST", "refunded")
         payment = {
             "metadata": {"order_id": "HNX-20261020-TEST"},
-            "amount": {"value": "3190.00"},
+            "id": "test-payment", "test": False, "captured_at": "2026-10-20T12:00:00Z",
+            "amount": {"value": "3190.00", "currency": "RUB"},
             "status": "succeeded",
             "paid": True,
         }
@@ -82,7 +83,8 @@ class PaymentStateTests(unittest.TestCase):
     def test_success_callback_keeps_paid_order_paid(self):
         payment = {
             "metadata": {"order_id": "HNX-20261020-TEST"},
-            "amount": {"value": "3190.00"},
+            "id": "test-payment", "test": False, "captured_at": "2026-10-20T12:00:00Z",
+            "amount": {"value": "3190.00", "currency": "RUB"},
             "status": "succeeded",
             "paid": True,
         }
