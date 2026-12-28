@@ -19,7 +19,17 @@ from zoneinfo import ZoneInfo
 MSK = ZoneInfo("Europe/Moscow") if os.name != "nt" else timezone(timedelta(hours=3))
 WATCH = Path("/var/lib/helionyx/order-control-legacy-acks.json")
 PAGE = 5
-COMMANDS = ("today", "orders", "paid", "pending", "unpaid", "shipping", "alerts", "stats")
+COMMANDS = {
+    "today": "Заказы сегодня",
+    "orders": "Заказы за 7 дней",
+    "paid": "Оплаченные",
+    "pending": "Нужно взять в работу",
+    "unpaid": "Неоплаченные",
+    "shipping": "Доставка СДЭК",
+    "alerts": "Проблемы с заказами",
+    "stats": "Статистика",
+}
+COMMAND_BY_LABEL = {label: command for command, label in COMMANDS.items()}
 PENDING = ("creating_payment", "pending", "payment_error")
 PAID = ("paid", "fulfilled")
 ORDER_ID = re.compile(r"HNX-[A-Z0-9-]{8,50}")
@@ -361,11 +371,18 @@ class Control:
             row = next(r for r in self.read_orders() if r["id"]==oid)
             self.card(chat,row)
             return
-        command = text.split(maxsplit=1)[0].split("@")[0].lstrip("/") if text.strip() else ""
+        text = text.strip()
+        command = COMMAND_BY_LABEL.get(text)
+        if command is None:
+            command = text.split(maxsplit=1)[0].split("@")[0].lstrip("/") if text else ""
         if command in ("start","help"):
-            keyboard = {"keyboard":[[{"text":"/"+cmd} for cmd in COMMANDS[i:i+3]]
-                                    for i in range(0,len(COMMANDS),3)],"resize_keyboard":True}
-            self.send(chat,"HELIONYX · Контроль заказов\n/today сегодня · /orders 7 дней · /paid оплаченные · /pending в ожидании сотрудника · /unpaid неоплаченные · /shipping доставка · /alerts проблемы · /stats статистика",keyboard)
+            buttons = [{"text": label} for label in COMMANDS.values()]
+            keyboard = {
+                "keyboard": [buttons[i:i+2] for i in range(0, len(buttons), 2)],
+                "resize_keyboard": True,
+            }
+            help_lines = [f"/{name} — {label}" for name, label in COMMANDS.items()]
+            self.send(chat, "HELIONYX · Контроль заказов\n\n" + "\n".join(help_lines), keyboard)
         elif command=="stats":
             self.send(chat,self.stats(self.read_orders(),now))
         elif command in COMMANDS:
