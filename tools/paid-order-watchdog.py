@@ -19,6 +19,7 @@ from urllib.request import Request, urlopen
 
 DB = Path(os.getenv("HELIONYX_DB_PATH", "/var/lib/helionyx/orders.sqlite3"))
 STATE = Path("/var/lib/helionyx/order-watch-state.json")
+CONTROL = Path(os.getenv("HELIONYX_ORDER_CONTROL_DB", "/var/lib/helionyx/order-control.sqlite3"))
 ORDER_ID_RE = re.compile(r"^HNX-[0-9A-Z-]{8,80}$")
 INTERVAL_SECONDS = 3600
 
@@ -81,6 +82,29 @@ def telegram(message):
                 raise RuntimeError("Telegram send failed")
 
 
+def shared_acknowledgements():
+    if not CONTROL.is_file():
+        return set()
+    with sqlite3.connect(f"file:{CONTROL}?mode=ro", uri=True, timeout=5) as conn:
+        exists = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='assignment'").fetchone()
+        return {row[0] for row in conn.execute("SELECT order_id FROM assignment")} if exists else set()
+
+
+def mirror_legacy_ack(order_id):
+    # root owns the legacy state; keep control database WAL ownership with the shop.
+    if not CONTROL.is_file():
+        return
+    import pwd
+    account = pwd.getpwnam("www-data")
+    if os.geteuid() == 0:
+        import subprocess
+        subprocess.run(["runuser", "-u", account.pw_name, "--", sys.executable, "-c",
+                        "import sqlite3,sys,datetime; c=sqlite3.connect(sys.argv[1]); "
+                        "c.execute('INSERT OR IGNORE INTO assignment VALUES(?,?,?)',"
+                        "(sys.argv[2],'legacy',datetime.datetime.now(datetime.timezone.utc).isoformat())); c.commit()",
+                        str(CONTROL),order_id], check=True)
+
+
 def pending_paid():
     if not DB.is_file():
         raise RuntimeError("Orders DB unavailable")
@@ -101,6 +125,7 @@ def main():
         state = read_state()
         state[args.ack] = {"ack": True, "last_sent": state.get(args.ack, {}).get("last_sent", 0)}
         save_state(state)
+        mirror_legacy_ack(args.ack)
         print("Acknowledged", args.ack)
         return
     if args.test:
@@ -108,6 +133,7 @@ def main():
         print("Test Telegram notification sent")
         return
     state = read_state()
+    shared = shared_acknowledgements()
     now = time.time()
     orders = pending_paid()
     known_ids = {row[0] for row in orders}
@@ -118,7 +144,7 @@ def main():
     sent = 0
     for order_id, created_at, amount in orders:
         record = state.get(order_id, {})
-        if record.get("ack") or now - record.get("last_sent", 0) < INTERVAL_SECONDS:
+        if order_id in shared or record.get("ack") or now - record.get("last_sent", 0) < INTERVAL_SECONDS:
             continue
         try:
             telegram(
