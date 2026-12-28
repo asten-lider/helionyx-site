@@ -178,6 +178,35 @@ class Fixture(unittest.TestCase):
         with self.ctrl.state:
             self.ctrl.state.execute("INSERT INTO members VALUES('200')")
 
+    def test_cdek_transit_and_handoff_remove_order_from_work_queue(self):
+        paid_at = (NOW - timedelta(days=2)).isoformat()
+        self.change("UPDATE orders SET status='paid', paid_at=?, cdek_number='123456'", (paid_at,))
+        scenarios = [
+            ("created", None, False),
+            ("accepted", None, False),
+            ("ready_for_shipment_in_transit_city", None, True),
+            ("sent_to_recipient_city", None, True),
+            ("unknown", paid_at, True),
+        ]
+        for status, handoff_at, handed_off in scenarios:
+            with self.subTest(status=status):
+                self.change("UPDATE orders SET cdek_status=?, shipping_handoff_at=?", (status, handoff_at))
+                order = self.order()
+                self.assertEqual(self.ctrl.select([order], "pending", NOW), [] if handed_off else [order])
+                self.assertEqual(self.ctrl.select([order], "alerts", NOW), [] if handed_off else [order])
+                self.assertEqual(self.ctrl.select([order], "shipping", NOW), [order])
+                self.assertIn(f"Передача СДЭК не подтверждена: {int(not handed_off)}",
+                              self.ctrl.stats([order], NOW))
+                self.ctrl.card("100", order)
+                _, card = self.bot.call_args.args
+                expected = "передан в СДЭК" if handed_off else "не взят в работу"
+                self.assertIn(f"Обработка: {expected}", card["text"])
+                buttons = [b["text"] for row in card["reply_markup"]["inline_keyboard"] for b in row]
+                self.assertEqual("Взять в работу" in buttons, not handed_off)
+                if handed_off:
+                    self.assertFalse(self.ctrl.claim(order, "100", NOW))
+        self.assertIsNone(self.ctrl.assignment(OID))
+
     def test_russian_menu_buttons_match_text_commands(self):
         self.add_member()
 

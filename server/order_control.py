@@ -33,6 +33,33 @@ COMMAND_BY_LABEL = {label: command for command, label in COMMANDS.items()}
 PENDING = ("creating_payment", "pending", "payment_error")
 PAID = ("paid", "fulfilled")
 ORDER_ID = re.compile(r"HNX-[A-Z0-9-]{8,50}")
+CDEK_HANDOFF_LABELS = {
+    "received_at_shipment_warehouse": "Принят на склад отправителя",
+    "ready_for_shipment_in_sender_city": "Готов к отправке в городе-отправителе",
+    "taken_by_transporter_from_sender_city": "Сдан перевозчику в городе-отправителе",
+    "sent_to_recipient_city": "Отправлен в город-получатель",
+    "accepted_in_recipient_city": "Прибыл в город-получатель",
+    "accepted_at_recipient_city_warehouse": "Принят на склад доставки",
+    "taken_by_courier": "Выдан на доставку",
+    "accepted_at_pick_up_point": "Принят в пункте выдачи",
+    "accepted_at_transit_warehouse": "Принят на склад транзита",
+    "ready_for_shipment_in_transit_city": "Выдан на отправку в городе-транзите",
+    "taken_by_transporter_from_transit_city": "Сдан перевозчику в городе-транзите",
+    "sent_to_transit_city": "Отправлен в город-транзит",
+    "accepted_in_transit_city": "Прибыл в город-транзит",
+    "delivered": "Вручён",
+}
+CDEK_LABELS = {
+    "accepted": "Накладная принята системой СДЭК",
+    "created": "Накладная создана",
+    **CDEK_HANDOFF_LABELS,
+}
+
+
+def handed_to_cdek(order):
+    return bool(order["shipping_handoff_at"] or (
+        order["cdek_number"] and order["cdek_status"] in CDEK_HANDOFF_LABELS
+    ))
 
 
 def utcnow():
@@ -126,7 +153,8 @@ class Control:
         return "подтверждено в Watchdog" if self.legacy(order_id) else None
 
     def claim(self, order, chat, now):
-        if not self.authorized(chat) or order["status"] != "paid" or self.legacy(order["id"]):
+        if (not self.authorized(chat) or order["status"] != "paid"
+                or handed_to_cdek(order) or self.legacy(order["id"])):
             return False
         with self.state:
             result = self.state.execute("INSERT OR IGNORE INTO assignment VALUES(?,?,?)",
@@ -182,7 +210,7 @@ class Control:
             elapsed = now-datetime.fromisoformat(row["paid_at"])
             if elapsed >= timedelta(minutes=30) and not row["cdek_number"]:
                 self.enqueue("no-waybill:"+oid,f"{oid} · спустя 30 минут нет номера накладной СДЭК.",now)
-            if elapsed >= timedelta(hours=24) and not row["shipping_handoff_at"]:
+            if elapsed >= timedelta(hours=24) and not handed_to_cdek(row):
                 self.enqueue("no-handoff:"+oid,f"{oid} · спустя 24 часа нет подтверждения передачи СДЭК.",now)
             self.enqueue("paid:"+oid,f"Оплата подтверждена · {oid} · {row['amount']} ₽.",now,
                          chats=[chat for chat in self.recipients() if chat != self.owner])
@@ -213,7 +241,7 @@ class Control:
         return (f"HELIONYX · {day:%d.%m.%Y} (МСК)\nНовые заказы: {new}\n"
                 f"Подтверждено оплат: {len(confirmed)}, {sum(r['amount'] for r in confirmed)} ₽ до возвратов\n"
                 f"Незавершённая оплата: {waiting}\nБез номера накладной: {sum(not r['cdek_number'] for r in paid)}\n"
-                f"Передача СДЭК не подтверждена: {sum(not r['shipping_handoff_at'] for r in paid)}\n"
+                f"Передача СДЭК не подтверждена: {sum(not handed_to_cdek(r) for r in paid)}\n"
                 f"Ошибки интеграций: {errors}")
 
     @staticmethod
@@ -232,7 +260,8 @@ class Control:
         if command == "paid":
             return [r for r in rows if r["status"] in PAID]
         if command == "pending":
-            return [r for r in rows if r["status"]=="paid" and not self.assignment(r["id"])]
+            return [r for r in rows if r["status"] == "paid"
+                    and not handed_to_cdek(r) and not self.assignment(r["id"])]
         if command == "unpaid":
             return [r for r in rows if r["status"] in PENDING]
         if command == "shipping":
@@ -242,7 +271,7 @@ class Control:
             return [r for r in rows if r["id"] in failures or r["cdek_error"] or (
                 r["status"] in PAID and r["paid_at"] and (
                     not r["cdek_number"] and now-datetime.fromisoformat(r["paid_at"])>=timedelta(minutes=30)
-                    or not r["shipping_handoff_at"] and now-datetime.fromisoformat(r["paid_at"])>=timedelta(hours=24)))]
+                    or not handed_to_cdek(r) and now-datetime.fromisoformat(r["paid_at"])>=timedelta(hours=24)))]
         return []
 
     def send(self, chat, body, keyboard=None):
@@ -283,16 +312,24 @@ class Control:
         freight = (details.get("delivery_quote") or {}).get("amount","—")
         date = datetime.fromisoformat(row["created_at"]).astimezone(MSK)
         shipment = row["cdek_number"] or "—"
+        cdek_status = CDEK_LABELS.get(row["cdek_status"], row["cdek_status"] or "—")
+        handed_off = handed_to_cdek(row)
+        processing = "передан в СДЭК" if handed_off else (
+            self.assignment(row["id"]) or "не взят в работу"
+        )
         link = f"\nhttps://www.cdek.ru/ru/tracking/?order_id={shipment}" if str(shipment).isdigit() else ""
         message = (f"{row['id']} · {date:%d.%m.%Y %H:%M} МСК\n"+"\n".join(items)+
                    f"\nТовары: {details.get('goods_total','—')} ₽\nДоставка: {freight} ₽"
                    f"\nИтого: {row['amount']} ₽ · Оплата: {row['status']}"
-                   f"\nОбработка: {self.assignment(row['id']) or 'не взят в работу'}"
+                   f"\nОбработка: {processing}"
                    f"\nГород: {str(delivery.get('city') or '—')[:100]} · ПВЗ: {delivery.get('pvz_code') or '—'}"
-                   f"\nСДЭК: {shipment} · {row['cdek_status'] or '—'}"+link)
-        self.send(chat,message,{"inline_keyboard":[[{"text":label,"callback_data":prefix+":"+row["id"]}]
-                   for prefix,label in (("a","Взять в работу"),("v","Подробнее"),
-                                        ("s","Проверить доставку"),("u","Обновить статус"))]})
+                   f"\nСДЭК: {shipment} · {cdek_status}"+link)
+        actions = [("v", "Подробнее"), ("s", "Проверить доставку"), ("u", "Обновить статус")]
+        if not handed_off:
+            actions.insert(0, ("a", "Взять в работу"))
+        keyboard = [[{"text": label, "callback_data": f"{prefix}:{row['id']}"}]
+                    for prefix, label in actions]
+        self.send(chat, message, {"inline_keyboard": keyboard})
 
     def issue_invite(self, now):
         token = secrets.token_urlsafe(18)
