@@ -178,6 +178,30 @@ class Fixture(unittest.TestCase):
         with self.ctrl.state:
             self.ctrl.state.execute("INSERT INTO members VALUES('200')")
 
+    def test_russian_menu_buttons_match_text_commands(self):
+        self.add_member()
+
+        def send_text(chat, text):
+            self.bot.reset_mock()
+            self.ctrl.handle({"message": {
+                "chat": {"id": chat, "type": "private"},
+                "from": {"id": chat},
+                "text": text,
+            }}, NOW)
+            return self.bot.call_args
+
+        _, menu = send_text(200, "/help").args
+        rows = menu["reply_markup"]["keyboard"]
+        self.assertTrue(all(len(row) == 2 for row in rows))
+        labels = [button["text"] for row in rows for button in row]
+        self.assertEqual(labels, list(control.COMMANDS.values()))
+
+        for command, label in control.COMMANDS.items():
+            with self.subTest(command=command):
+                self.assertIn(f"/{command} — {label}", menu["text"])
+                self.assertEqual(send_text(200, label), send_text(200, f"/{command}"))
+        self.assertIsNone(send_text(300, labels[0]))
+
     def test_telegram_block_for_one_preserves_other_and_retry_after_restart(self):
         self.add_member()
         self.ctrl.enqueue("test","Fixture",NOW)
