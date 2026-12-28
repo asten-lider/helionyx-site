@@ -10,16 +10,45 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/site.css">
   <script defer src="/assets/consent.js" data-helionyx-consent></script>
+  <style>
+    .payment-result { padding: clamp(24px, 6vw, 72px) 0; }
+    .payment-result-card {
+      width: min(640px, 100%);
+      margin: 0 auto;
+      padding: clamp(18px, 5vw, 36px);
+      transform: none;
+    }
+    .payment-result-card > div { display: block; margin: 0; }
+    .payment-result-card h1 { margin: 0.35em 0; }
+    .payment-result-card p { margin: 0 0 0.8em; }
+    .payment-result-card [data-payment-order] { overflow-wrap: anywhere; }
+    .payment-result-tracking {
+      margin: 24px 0;
+      padding: clamp(14px, 4vw, 22px);
+      background: var(--soft, #f2f7ff);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+    }
+    .payment-result-tracking h2 { font-size: 1.25rem; margin: 0 0 0.6em; }
+    .payment-result-tracking p:last-child { margin-bottom: 0; }
+    .payment-result-tracking a { color: var(--blue); text-decoration: underline; }
+  </style>
 </head>
 <body>
-  <main class="section">
+  <main class="section payment-result">
     <div class="container">
-      <div class="hero-logo-card" style="max-width:680px;margin:5vh auto;padding:32px">
-        <div style="width:100%">
+      <div class="hero-logo-card payment-result-card">
+        <div>
           <span class="eyebrow">HELIONYX · безопасная оплата</span>
           <h1 data-payment-title>Проверяем платёж</h1>
           <p data-payment-message role="status" aria-live="polite">Получаем актуальный статус заказа в ЮKassa.</p>
           <p><strong data-payment-order></strong></p>
+          <section class="payment-result-tracking" data-shipment-tracking aria-labelledby="shipment-tracking-title" hidden>
+            <h2 id="shipment-tracking-title">Как отследить посылку</h2>
+            <p>Когда СДЭК присвоит номер накладной, мы отправим его и ссылку для отслеживания на email, указанный при оформлении.</p>
+            <p>Введите номер накладной на сайте СДЭК. Номер заказа HELIONYX (HNX-…) пригодится, если нужно обратиться в магазин.</p>
+            <p><a href="https://www.cdek.ru/ru/tracking/" referrerpolicy="no-referrer">Открыть отслеживание СДЭК</a></p>
+          </section>
           <div class="hero-actions">
             <a class="button" href="/">Вернуться на главную</a>
             <a class="button button--outline" href="/contacts/">Связаться с нами</a>
@@ -35,6 +64,7 @@
       const title = document.querySelector("[data-payment-title]");
       const message = document.querySelector("[data-payment-message]");
       const order = document.querySelector("[data-payment-order]");
+      const tracking = document.querySelector("[data-shipment-tracking]");
       if (!/^HNX-[A-Z0-9-]+$/.test(orderId)) {
         title.textContent = "Номер заказа не найден";
         message.textContent = "Вернитесь в корзину или свяжитесь с нами.";
@@ -51,10 +81,11 @@
           });
           const payload = await response.json();
           if (!response.ok) throw new Error(payload.error || "Не удалось проверить платёж.");
-          if (payload.status === "paid") {
-            localStorage.removeItem("helionyx-cart");
+          if (payload.status === "paid" || payload.status === "fulfilled") {
+            if (payload.status === "paid") localStorage.removeItem("helionyx-cart");
             title.textContent = "Оплата прошла";
             message.textContent = "Спасибо! Заказ принят. Электронный чек будет отправлен на указанный email.";
+            tracking.hidden = false;
             return;
           }
           if (payload.status === "canceled" || payload.status === "payment_error") {
